@@ -1,4 +1,4 @@
-import { amount, compareAmounts, MAX_MONEY, transactionNitoshi } from '../nito-values';
+import { compareAmounts, MAX_MONEY, privateMetadata, transactionNitoshi } from '../nito-values';
 import * as bitcoinjs from 'bitcoinjs-lib';
 import { AbstractBitcoinApi, HealthCheckHost } from './bitcoin-api-abstract-factory';
 import { IBitcoinApi, SubmitPackageResult, TestMempoolAcceptResult } from './bitcoin-api.interface';
@@ -8,7 +8,6 @@ import mempool from '../mempool';
 import { TransactionExtended } from '../../mempool.interfaces';
 import transactionUtils from '../transaction-utils';
 import { Common } from '../common';
-import { privateMetadataState, safeNitoshi } from '../nito-values';
 
 class BitcoinApi implements AbstractBitcoinApi {
   private rawMempoolCache: IBitcoinApi.RawMempool | null = null;
@@ -306,11 +305,12 @@ class BitcoinApi implements AbstractBitcoinApi {
 
   /** @asyncUnsafe */
   protected async $convertTransaction(transaction: IBitcoinApi.Transaction, addPrevout: boolean, lazyPrevouts = false, allowMissingPrevouts = false, decodedOnly = false, blockHeight?: number): Promise<IEsploraApi.Transaction> {
+    const metadata = privateMetadata(transaction);
     let esploraTransaction: IEsploraApi.Transaction = {
       txid: transaction.txid,
       wtxid: transaction.hash,
       serialized_vsize: transaction.vsize,
-      private_metadata_status: privateMetadataState(transaction),
+      private_metadata_status: metadata.status,
       version: transaction.version,
       locktime: transaction.locktime,
       size: transaction.size,
@@ -366,7 +366,7 @@ class BitcoinApi implements AbstractBitcoinApi {
 
     if (addPrevout) {
       try {
-        esploraTransaction = await this.$calculateFeeFromInputs(esploraTransaction, false, lazyPrevouts);
+        esploraTransaction = await this.$calculateFeeFromInputs(esploraTransaction, metadata.valueBalance, lazyPrevouts);
       } catch (e) {
         if (!allowMissingPrevouts) {
           throw e;
@@ -406,17 +406,6 @@ class BitcoinApi implements AbstractBitcoinApi {
     }
   }
 
-  private privateValueBalanceSats(transaction: IEsploraApi.Transaction): string {
-    if (!transaction.private_bundle || transaction.private_bundle.value_balance == null) {
-      return '0';
-    }
-    return safeNitoshi(transaction.private_bundle.value_balance);
-  }
-
-  private hasPrivateBundleWithoutValueBalance(transaction: IEsploraApi.Transaction): boolean {
-    return transaction.private_metadata_status === 'incomplete' || (!!transaction.has_private_bundle && transaction.private_bundle?.value_balance == null);
-  }
-
   /** @asyncUnsafe */
   private async $appendMempoolFeeData(transaction: IEsploraApi.Transaction): Promise<IEsploraApi.Transaction> {
     let mempoolEntry: IBitcoinApi.MempoolEntry;
@@ -432,7 +421,11 @@ class BitcoinApi implements AbstractBitcoinApi {
     if (!Number.isSafeInteger(mempoolEntry.vsize) || mempoolEntry.vsize <= 0 || mempoolEntry.wtxid !== transaction.wtxid) {
       throw new Error('Incomplete or inconsistent Core mempool entry');
     }
-    transaction.fee = transactionNitoshi(mempoolEntry.fees.base);
+    const fee = transactionNitoshi(mempoolEntry.fees.base);
+    if (transaction.has_private_bundle && compareAmounts(transaction.fee, 0) >= 0 && compareAmounts(transaction.fee, fee) !== 0) {
+      transaction.private_metadata_status = 'incomplete';
+    }
+    transaction.fee = fee;
     transaction.fee_source = 'core';
     transaction.policy_vsize = mempoolEntry.vsize;
     return transaction;
@@ -479,13 +472,9 @@ class BitcoinApi implements AbstractBitcoinApi {
 
 
   /** @asyncUnsafe */
-  private async $calculateFeeFromInputs(transaction: IEsploraApi.Transaction, addPrevout: boolean, lazyPrevouts: boolean): Promise<IEsploraApi.Transaction> {
+  private async $calculateFeeFromInputs(transaction: IEsploraApi.Transaction, valueBalance: bigint | null, lazyPrevouts: boolean): Promise<IEsploraApi.Transaction> {
     if (transaction.vin[0]?.is_coinbase) {
       transaction.fee = '0';
-      return transaction;
-    }
-    if (this.hasPrivateBundleWithoutValueBalance(transaction)) {
-      transaction.fee = compareAmounts(transaction.fee, 0) >= 0 ? amount(transaction.fee) : '-1';
       return transaction;
     }
     for (let i = 0; i < transaction.vin.length; i++) {
@@ -497,16 +486,25 @@ class BitcoinApi implements AbstractBitcoinApi {
       transaction.vin[i].prevout = innerTx.vout[transaction.vin[i].vout];
       transactionUtils.addInnerScriptsToVin(transaction.vin[i]);
     }
-    if (lazyPrevouts && transaction.vin.length > 12) {
-      transaction.fee = '-1';
-    } else {
-      const exactFee = BigInt(this.privateValueBalanceSats(transaction))
-        + transaction.vin.reduce((sum, vin) => sum + BigInt(vin.prevout!.value), 0n)
-        - transaction.vout.reduce((sum, output) => sum + BigInt(output.value), 0n);
-      if (exactFee < 0n || exactFee > MAX_MONEY) { throw new Error('Invalid public transaction fee'); }
-      transaction.fee = exactFee.toString();
-      transaction.fee_source = 'public-balance';
+    if (valueBalance === null) {
+      return transaction;
     }
+    if (lazyPrevouts && transaction.vin.length > 12) {
+      if (!transaction.has_private_bundle) { transaction.fee = '-1'; }
+      return transaction;
+    }
+    const exactFee = valueBalance + transaction.vin.reduce((sum, vin) => sum + BigInt(vin.prevout!.value), 0n)
+      - transaction.vout.reduce((sum, output) => sum + BigInt(output.value), 0n);
+    const invalidFee = exactFee < 0n || exactFee > MAX_MONEY;
+    if (transaction.has_private_bundle && (invalidFee || transaction.fee_source === 'core')) {
+      if (invalidFee || compareAmounts(transaction.fee, exactFee.toString()) !== 0) {
+        transaction.private_metadata_status = 'incomplete';
+      }
+      return transaction;
+    }
+    if (invalidFee) { throw new Error('Invalid public transaction fee'); }
+    transaction.fee = exactFee.toString();
+    transaction.fee_source = 'public-balance';
     return transaction;
   }
 

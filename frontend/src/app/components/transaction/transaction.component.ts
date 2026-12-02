@@ -361,7 +361,7 @@ export class TransactionComponent implements OnInit, AfterViewInit, OnDestroy {
         this.setFeatures();
         this.isCached = true;
         if (tx.fee === undefined) {
-          this.tx.fee = 0;
+          this.tx.fee = tx.has_private_bundle || tx.private_bundle ? -1 : 0;
         }
         this.tx.feePerVsize = money.feeRate(tx);
         this.isLoadingTx = false;
@@ -681,7 +681,7 @@ export class TransactionComponent implements OnInit, AfterViewInit, OnDestroy {
           this.setFeatures();
           this.isCached = false;
           if (tx.fee === undefined) {
-            this.tx.fee = 0;
+            this.tx.fee = tx.has_private_bundle || tx.private_bundle ? -1 : 0;
           }
           if (this.tx.sigops != null) {
             this.sigops = this.tx.sigops;

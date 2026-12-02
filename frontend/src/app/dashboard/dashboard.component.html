@@ -159,14 +159,27 @@
             </thead>
             <tbody *ngIf="transactions$ | async as transactions else recentTransactionsSkeleton">
               <tr *ngFor="let transaction of transactions; let i = index;">
+                @let movement = transaction | nitoPoolMovement:(stateService.orchardActivated$ | async);
                 <td class="table-cell-txid">
                   <a [routerLink]="['/tx' | relativeUrl, transaction.txid]">
                     <app-truncate [text]="transaction.txid" [lastChars]="5"></app-truncate>
                   </a>
+                  @if (movement) {
+                    <div class="nito-pool-movement-inline"><ng-container *ngTemplateOutlet="poolMovement"></ng-container></div>
+                  }
                 </td>
-                <td class="table-cell-satoshis"><app-amount *ngIf="(network$ | async) !== 'liquidtestnet'; else liquidAmount" [satoshis]="transaction.value" digitsInfo="1.2-4" [noFiat]="true"></app-amount><ng-template #liquidAmount i18n="shared.confidential">Confidential</ng-template></td>
-                <td class="table-cell-fiat" *ngIf="(network$ | async) === ''" ><app-fiat [value]="transaction.value" digitsInfo="1.0-0"></app-fiat></td>
-                <td class="table-cell-fees"><app-fee-rate [fee]="money.feeRate(transaction)"></app-fee-rate></td>
+                @if (movement) {
+                  <td class="table-cell-satoshis"><ng-container *ngTemplateOutlet="poolMovement"></ng-container></td>
+                  <td class="table-cell-fiat" *ngIf="(network$ | async) === ''"></td>
+                  <td class="table-cell-fees">{{ money.compare(transaction.fee, 0) >= 0 ? money.coins(transaction.fee) + ' NITO' : 'Unknown' }}</td>
+                } @else {
+                  <td class="table-cell-satoshis"><app-amount *ngIf="(network$ | async) !== 'liquidtestnet'; else liquidAmount" [satoshis]="transaction.value" digitsInfo="1.2-4" [noFiat]="true"></app-amount><ng-template #liquidAmount i18n="shared.confidential">Confidential</ng-template></td>
+                  <td class="table-cell-fiat" *ngIf="(network$ | async) === ''" ><app-fiat [value]="transaction.value" digitsInfo="1.0-0"></app-fiat></td>
+                  <td class="table-cell-fees"><app-fee-rate [fee]="money.feeRate(transaction)"></app-fee-rate></td>
+                }
+                <ng-template #poolMovement>
+                  <span class="nito-pool-movement"><span>{{ movement.label }}</span>&ngsp;<strong class="text-nowrap">{{ movement.value }}</strong></span>
+                </ng-template>
               </tr>
             </tbody>
           </table>

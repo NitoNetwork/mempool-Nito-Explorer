@@ -175,8 +175,7 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     this.zeroValueWidth = Math.max(20, Math.min((this.txWidth / 2) - this.midWidth - 110, 60));
 
     const totalValue = this.calcTotalValue(this.tx);
-    const maskTransparentOutputs = this.maskTransparentOutputsForPrivateRecipient(this.tx);
-    let voutWithFee = maskTransparentOutputs ? [] : this.tx.vout.map((v, i) => {
+    let voutWithFee = this.tx.vout.map((v, i) => {
       return {
         type: v.scriptpubkey_type === 'fee' ? 'fee' : 'output',
         value: this.getOutputValue(v),
@@ -197,7 +196,6 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     if (this.hasPrivateOutput(this.tx)) {
       voutWithFee.push({
         type: 'output',
-        value: maskTransparentOutputs ? this.getMaskedPrivateRecipientValue(this.tx) : undefined,
         address: PRIVATE_ORCHARD_LABEL,
         index: -1,
         privateOrchard: true,
@@ -275,8 +273,7 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     const totalOutput = this.tx.vout.reduce((acc, v) => (this.getOutputValue(v) || 0) + acc, 0);
     // simple sum of outputs + fee for bitcoin
     if (!this.isLiquid) {
-      const privateOutput = Math.max(0, -this.privateValueBalanceSats(tx));
-      return (money.compare(this.tx.fee, 0) > 0 ? totalOutput + money.approximate(this.tx.fee) : totalOutput) + privateOutput;
+      return money.compare(this.tx.fee, 0) > 0 ? totalOutput + money.approximate(this.tx.fee) : totalOutput;
     } else {
       const totalInput = this.tx.vin.reduce((acc, v) => (this.getInputValue(v) || 0) + acc, 0);
       const confidentialInputCount = this.tx.vin.reduce((acc, v) => acc + (this.isUnknownInputValue(v) ? 1 : 0), 0);
@@ -301,10 +298,6 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     return !!tx?.has_private_bundle || !!tx?.private_bundle;
   }
 
-  privateValueBalanceSats(tx: Transaction): number {
-    return money.approximate(money.fromCoins(tx?.private_bundle?.value_balance || 0));
-  }
-
   hasPrivateInput(tx: Transaction): boolean {
     if (!this.hasPrivateBundle(tx)) {
       return false;
@@ -317,15 +310,6 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
       return false;
     }
     return true; // The net balance cannot reveal private recipients or spend volume.
-  }
-
-  maskTransparentOutputsForPrivateRecipient(tx: Transaction): boolean {
-    return false; // Transparent outputs remain public, including change and mixed transfers.
-  }
-
-  getMaskedPrivateRecipientValue(tx: Transaction): number {
-    const publicOutputValue = tx.vout.reduce((acc, v) => (this.getOutputValue(v) || 0) + acc, 0);
-    return publicOutputValue + Math.max(0, -this.privateValueBalanceSats(tx));
   }
 
   initLines(side: 'in' | 'out', xputs: Xput[], total: number, maxVisibleStrands: number): SvgLine[] {

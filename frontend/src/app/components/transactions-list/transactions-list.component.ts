@@ -488,10 +488,6 @@ export class TransactionsListComponent implements OnInit, OnChanges, OnDestroy {
     return !!tx?.has_private_bundle || !!tx?.private_bundle;
   }
 
-  privateValueBalanceSats(tx: Transaction): Nitoshi {
-    return money.fromCoins(tx?.private_bundle?.value_balance || 0);
-  }
-
   hasPrivateInput(tx: Transaction): boolean {
     if (!this.hasPrivateBundle(tx)) {
       return false;

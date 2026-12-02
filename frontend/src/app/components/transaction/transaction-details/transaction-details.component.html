@@ -50,8 +50,8 @@
 </ng-template>
 
 <ng-template #detailsRight>
-  @if (tx?.private_metadata_status === 'complete') {
-    <tr><td>{{ (stateService.orchardActivated$ | async) ? 'Net flow from Orchard' : 'Public net pool flow' }}</td><td>{{ tx.private_bundle.value_balance }} NITO</td></tr>
+  @if (tx | nitoPoolMovement:(stateService.orchardActivated$ | async); as movement) {
+    <tr class="nito-pool-movement"><td>{{ movement.label }}</td><td class="text-nowrap">{{ movement.value }}</td></tr>
   }
   @if (tx?.policy_vsize) {
     <tr><td>Policy virtual size</td><td>{{ tx.policy_vsize }} vB</td></tr>
@@ -226,7 +226,12 @@
   @if (!isLoadingTx) {
     <tr>
       <td class="td-width" i18n="transaction.fee|Transaction fee">Fee</td>
-      <td class="text-wrap">{{ money.compare(tx.fee, 0) >= 0 ? (tx.fee | nitoAmount:'1.0-0':0) : 'Unknown' }} <span *ngIf="money.compare(tx.fee, 0) >= 0" class="symbol">nitoshi</span>
+      <td class="text-wrap">
+        @if ((tx.has_private_bundle || tx.private_bundle) && money.compare(tx.fee, 0) >= 0) {
+          <span class="text-nowrap">{{ money.coins(tx.fee) }} NITO</span>
+        } @else {
+          {{ money.compare(tx.fee, 0) >= 0 ? (tx.fee | nitoAmount:'1.0-0':0) : 'Unknown' }} <span *ngIf="money.compare(tx.fee, 0) >= 0" class="symbol">nitoshi</span>
+        }
         @if (isAcceleration && (money.compare(accelerationInfo?.bidBoost ?? tx.feeDelta ?? 0, 0) > 0)) {
           <span class="oobFees" i18n-ngbTooltip="Acceleration Fees" ngbTooltip="Acceleration fees paid out-of-band"> +{{ accelerationInfo?.bidBoost ?? tx.feeDelta | nitoAmount:'1.0-0':0 }} </span><span class="symbol">nitoshis</span>
         }

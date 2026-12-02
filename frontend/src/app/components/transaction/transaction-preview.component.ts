@@ -12,6 +12,7 @@ import {
 import { Transaction, Vout } from '@interfaces/electrs.interface';
 import { of, merge, Subscription, Observable, Subject, from } from 'rxjs';
 import { StateService } from '@app/services/state.service';
+import { WebsocketService } from '@app/services/websocket.service';
 import { CacheService } from '@app/services/cache.service';
 import { OpenGraphService } from '@app/services/opengraph.service';
 import { ApiService } from '@app/services/api.service';
@@ -51,7 +52,8 @@ export class TransactionPreviewComponent implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private electrsApiService: ElectrsApiService,
-    private stateService: StateService,
+    public stateService: StateService,
+    private websocketService: WebsocketService,
     private cacheService: CacheService,
     private apiService: ApiService,
     private seoService: SeoService,
@@ -59,6 +61,7 @@ export class TransactionPreviewComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
+    this.websocketService.want(['blocks']);
     this.stateService.networkChanged$.subscribe(
       (network) => {
         this.network = network;
@@ -149,7 +152,7 @@ export class TransactionPreviewComponent implements OnInit, OnDestroy {
 
           this.tx = tx;
           if (tx.fee === undefined) {
-            this.tx.fee = 0;
+            this.tx.fee = this.hasPrivateBundle(tx) ? -1 : 0;
           }
           this.tx.feePerVsize = money.feeRate(tx);
           this.isLoadingTx = false;
@@ -233,17 +236,6 @@ export class TransactionPreviewComponent implements OnInit, OnDestroy {
 
   hasPrivateBundle(tx: Transaction): boolean {
     return !!tx?.has_private_bundle || !!tx?.private_bundle;
-  }
-
-  privateValueBalanceSats(tx: Transaction): Nitoshi {
-    return money.fromCoins(tx?.private_bundle?.value_balance || 0);
-  }
-
-  hasPrivateOutput(tx: Transaction): boolean {
-    if (!this.hasPrivateBundle(tx)) {
-      return false;
-    }
-    return true; // The net balance cannot reveal private recipients or spend volume.
   }
 
   getTotalTxOutput(tx: Transaction): Nitoshi {

@@ -15,6 +15,11 @@
 
   <div class="header-bg box" [attr.data-cy]="'tx-' + i">
     <p *ngIf="tx.private_metadata_status === 'incomplete'" role="status">{{ (stateService.orchardActivated$ | async) ? 'Orchard' : 'Private transaction' }} metadata incomplete; private flow unavailable.</p>
+    @if (!transactionPage || txPreview) {
+      @if (tx | nitoPoolMovement:(stateService.orchardActivated$ | async); as movement) {
+        <p class="nito-pool-movement"><span>{{ movement.label }}</span>&ngsp;<strong class="text-nowrap">{{ movement.value }}</strong></p>
+      }
+    }
 
     <div *ngIf="errorUnblinded" class="error-unblinded">{{ errorUnblinded }}</div>
     @if (similarityMatches.get(tx.txid)?.size) {
@@ -539,8 +544,12 @@
     <div class="summary">
       <div class="float-left mt-2-5" *ngIf="!transactionPage && !tx.vin[0]?.is_coinbase && money.compare(tx.fee, -1) !== 0">
         <app-fee-rate [fee]="money.feeRate(tx)"></app-fee-rate>
-        <span class="d-none d-sm-inline-block">&nbsp;&ndash; {{ tx.fee | nitoAmount:'1.0-0':0 }} <span class="symbol"
-            >nitoshis</span> <span class="fiat"><app-fiat [blockConversion]="tx.price" [value]="tx.fee"></app-fiat></span></span>
+        @if (hasPrivateBundle(tx)) {
+          <span class="text-nowrap">&nbsp;&ndash; <span i18n="transaction.fee|Transaction fee">Fee</span>&ngsp;{{ money.coins(tx.fee) }} NITO</span>
+        } @else {
+          <span class="d-none d-sm-inline-block">&nbsp;&ndash; {{ tx.fee | nitoAmount:'1.0-0':0 }} <span class="symbol"
+              >nitoshis</span> <span class="fiat"><app-fiat [blockConversion]="tx.price" [value]="tx.fee"></app-fiat></span></span>
+        }
       </div>
       <div class="float-left mt-2-5 grey-info-text" *ngIf="money.compare(tx.fee, -1) === 0 && !tx.has_private_bundle" i18n="transactions-list.load-to-reveal-fee-info">Show more inputs to reveal fee data</div>
 

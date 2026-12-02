@@ -73,15 +73,27 @@ export function divideAmount(value: Amount, divisor: number): string {
 /** Approximation only for rates, percentages and drawing; never return as money. */
 export function amountToNumber(value: Amount): number { return Number(amount(value)); }
 
-export function privateMetadataState(tx: { has_private_bundle?: boolean; private_bundle?: any; hex?: string }): 'transparent' | 'complete' | 'incomplete' {
+type PrivateTransaction = { has_private_bundle?: boolean; private_bundle?: any; hex?: string };
+type PrivateMetadata = { status: 'transparent' | 'complete'; valueBalance: bigint } | { status: 'incomplete'; valueBalance: null };
+
+export function privateMetadata(tx: PrivateTransaction): PrivateMetadata {
   // Core serializes the private effects under optional-data flag 0x02. This
   // checks only the envelope, never reimplements Orchard parsing or hashing.
   const wirePrivate = !!tx.hex && /^[0-9a-f]{8}00[0-9a-f]{2}/i.test(tx.hex) && (parseInt(tx.hex.slice(10, 12), 16) & 2) !== 0;
-  if (!tx.has_private_bundle && !tx.private_bundle && !wirePrivate) { return 'transparent'; }
+  if (!tx.has_private_bundle && !tx.private_bundle && !wirePrivate) { return { status: 'transparent', valueBalance: 0n }; }
   const b = tx.private_bundle;
-  if (!b || !Number.isInteger(b.actions) || b.actions < 1 || !Number.isInteger(b.flags) || typeof b.has_auth !== 'boolean' || b.value_balance == null) {
-    return 'incomplete';
+  if (b && Number.isInteger(b.actions) && b.actions > 0 && Number.isInteger(b.flags) && typeof b.has_auth === 'boolean'
+      && (typeof b.value_balance === 'string' || typeof b.value_balance === 'number')) {
+    try {
+      const valueBalance = nitoshi(String(b.value_balance));
+      if (valueBalance >= -MAX_MONEY && valueBalance <= MAX_MONEY) {
+        return { status: 'complete', valueBalance };
+      }
+    } catch { /* Invalid Core amount. */ }
   }
-  try { nitoshi(b.value_balance); } catch { return 'incomplete'; }
-  return 'complete';
+  return { status: 'incomplete', valueBalance: null };
+}
+
+export function privateMetadataState(tx: PrivateTransaction): PrivateMetadata['status'] {
+  return privateMetadata(tx).status;
 }

@@ -8,7 +8,7 @@ require('@angular/compiler');
 const frontend = path.resolve(__dirname, '..');
 const loaded = new Map();
 globalThis.window = { __env: {} };
-globalThis.$localize = (parts, ...values) => parts.reduce((text, part, i) => text + part + (values[i] ?? ''), '');
+globalThis.$localize = (parts, ...values) => parts.reduce((text, part, i) => text + (i ? part : part.replace(/^:@@[^:]+:/, '')) + (values[i] ?? ''), '');
 function load(relative) {
   const file = path.resolve(frontend, relative);
   if (loaded.has(file)) { return loaded.get(file).exports; }
@@ -56,6 +56,36 @@ assert.equal(money.average('18014398509481987', 2), '9007199254740993');
 assert.equal(money.sum(max.toString(), max.toString(), max.toString()), (max * 3n).toString());
 assert.throws(() => money.atoms(Number(2n ** 53n)), /exact integer strings/);
 assert.throws(() => money.fromCoins('0.000000001'), /Sub-nitoshi/);
+
+const { NitoPoolMovementPipe } = load('src/app/shared/pipes/nito-pool-movement.pipe.ts');
+const describePoolMovement = new NitoPoolMovementPipe();
+const privatePoolTx = (value_balance, inputs, outputs, confirmed = true) => ({
+  has_private_bundle: true, private_bundle: { value_balance }, private_metadata_status: 'complete',
+  vin: inputs.map(value => ({ prevout: { value } })), vout: outputs.map(value => ({ value })),
+  fee: '14000', status: { confirmed },
+});
+for (const confirmed of [false, true]) {
+  const entry = privatePoolTx('-3998.99986000', ['399900000000'], [], confirmed);
+  assert.deepEqual(describePoolMovement.transform(entry, true), {
+    label: 'Net entry into the private Orchard pool', value: '3998.99986000 NITO',
+  });
+  assert.deepEqual(describePoolMovement.transform(entry, false), {
+    label: 'Public net pool flow', value: '3998.99986000 NITO',
+  });
+  assert.deepEqual(describePoolMovement.transform(privatePoolTx('2000.00014000', [], ['200000000000'], confirmed), true), {
+    label: 'Net exit from the private Orchard pool', value: '2000.00014000 NITO',
+  });
+  assert.deepEqual(describePoolMovement.transform(privatePoolTx('0.00014000', [], [], confirmed), true), {
+    label: 'Net exit from the private Orchard pool', value: '0.00014000 NITO',
+  });
+  assert.deepEqual(describePoolMovement.transform(privatePoolTx('0.00000000', ['14000'], [], confirmed), true), {
+    label: 'Net private Orchard pool movement', value: '0.00000000 NITO',
+  });
+  for (const balance of [undefined, 'invalid', '0.000000001', '1284565890.00000001', '0.00013000']) {
+    assert.equal(describePoolMovement.transform(privatePoolTx(balance, [], [], confirmed), true).value, 'Unavailable');
+  }
+}
+assert.equal(describePoolMovement.transform({ private_metadata_status: 'transparent' }, true), null);
 
 const privateFeeTx = { fee: '70000', weight: 14288, vsize: 3572, has_private_bundle: true, policy_vsize: 7000 };
 assert.equal(money.feeRate(privateFeeTx), 10);

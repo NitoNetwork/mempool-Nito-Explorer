@@ -1,4 +1,4 @@
-import { money, Nitoshi } from '@app/shared/nito-money';
+import { money } from '@app/shared/nito-money';
 import { Component, OnInit, HostListener, ViewChild, ElementRef, OnDestroy } from '@angular/core';
 import { BytesPipe } from '@app/shared/pipes/bytes-pipe/bytes.pipe';
 import { VbytesPipe } from '@app/shared/pipes/bytes-pipe/vbytes.pipe';
@@ -224,7 +224,7 @@ export class TransactionRawComponent implements OnInit, OnDestroy {
     if (this.hasPrevouts) {
       transaction.fee = transaction.vin.some(input => input.is_coinbase)
         ? 0
-        : money.subtract(money.sum(this.privateValueBalanceSats(transaction), ...transaction.vin.map(input => input.prevout?.value || 0)), money.sum(...transaction.vout.map(output => output.value)));
+        : money.subtract(money.sum(...transaction.vin.map(input => input.prevout?.value || 0)), money.sum(...transaction.vout.map(output => output.value)));
       transaction.feePerVsize = money.feeRate({ ...transaction, weight: transaction.weight + this.weightFromMissingSig });
       transaction.sigops = countSigops(transaction);
       this.adjustedVsize = transaction.has_private_bundle || transaction.private_bundle ? money.policyVsize(transaction) : Math.max((transaction.weight + this.weightFromMissingSig) / 4, transaction.sigops * 5);
@@ -235,10 +235,6 @@ export class TransactionRawComponent implements OnInit, OnDestroy {
         this.hasEffectiveFeeRate = true;
       }
     }
-  }
-
-  privateValueBalanceSats(transaction: Transaction): Nitoshi {
-    return money.fromCoins(transaction?.private_bundle?.value_balance || 0);
   }
 
   async fetchCpfpInfo(transaction: Transaction): Promise<void> {

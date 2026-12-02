@@ -187,6 +187,22 @@ describe('Core transaction conversion', () => {
     const tx = await api.convert({ ...rawTx('0.00010000'), confirmations: 0 });
     expect(tx.policy_vsize).toBe(7000); expect(tx.fee).toBe('10000'); expect(tx.fee_source).toBe('core');
   });
+  test.each(['0.000000001', '1284565890.00000001', 'invalid'])('marks a malformed private balance unavailable: %s', async balance => {
+    const tx = await new TestApi({}).convert(rawTx(balance), true);
+    expect(tx.private_metadata_status).toBe('incomplete');
+    expect(tx.fee).toBe('-1');
+  });
+  test.each([0, 1])('preserves the Core fee and flags inconsistent private accounting (confirmations: %s)', async confirmations => {
+    const api = new TestApi({ getMempoolEntry: async () => ({ fees: { base: '0.00014000' }, vsize: 7000, wtxid: '2'.repeat(64) }) });
+    const tx = await api.convert({
+      ...rawTx('0.00013000'),
+      confirmations,
+      ...(confirmations ? { fee: '0.00014000' } : {}),
+    }, true);
+    expect(tx.private_metadata_status).toBe('incomplete');
+    expect(tx.fee).toBe('14000');
+    expect(tx.fee_source).toBe('core');
+  });
   test('missing metadata and fee remain unknown', async () => {
     const api = new TestApi({});
     const tx = await api.convert({ ...rawTx(), hex: '02000000000600' }, true);

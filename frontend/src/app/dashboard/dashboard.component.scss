@@ -251,6 +251,12 @@
       display: table-cell;
     }
   }
+  .nito-pool-movement-inline {
+    margin-top: 0.25rem;
+    @media (min-width: 576px) and (max-width: 767.98px), (min-width: 1100px) {
+      display: none;
+    }
+  }
   .table-cell-fees {
     text-align: right;
   }
