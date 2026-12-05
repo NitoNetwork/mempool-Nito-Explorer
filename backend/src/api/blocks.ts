@@ -50,6 +50,7 @@ class Blocks {
   private blocks: BlockExtended[] = [];
   private blockSummaries: BlockSummary[] = [];
   private currentBlockHeight = 0;
+  private observedTip?: { id: string; time: number };
   private currentBits = 0;
   private lastDifficultyAdjustmentTime = 0;
   private previousDifficultyRetarget = 0;
@@ -65,6 +66,10 @@ class Blocks {
 
   public getBlocks(): BlockExtended[] {
     return this.blocks;
+  }
+
+  public getObservedTipTime(id: string): number | undefined {
+    return this.observedTip?.id === id ? this.observedTip.time : undefined;
   }
 
   /** Restore cached block identities before upgrading their fee statistics. @asyncUnsafe */
@@ -1168,7 +1173,9 @@ class Blocks {
     let fastForwarded = false;
     let handledBlocks = 0;
     const lastBlockHeight = this.currentBlockHeight;
+    const hadIndexedTip = this.blocks[this.blocks.length - 1]?.height === lastBlockHeight;
     const blockHeightTip = await bitcoinCoreApi.$getBlockHeightTip();
+    const observedAt = Math.floor(Date.now() / 1000);
     this.updateTimerProgress(timer, 'got block height tip');
 
     if (this.blocks.length === 0) {
@@ -1228,6 +1235,10 @@ class Blocks {
 
       this.updateTimerProgress(timer, `getting block data for ${this.currentBlockHeight}`);
       const blockHash = await bitcoinCoreApi.$getBlockHash(this.currentBlockHeight);
+      // Only a new tip observed during live polling has a local receipt time.
+      if (hadIndexedTip && !fastForwarded && this.currentBlockHeight === blockHeightTip && this.observedTip?.id !== blockHash) {
+        this.observedTip = { id: blockHash, time: observedAt };
+      }
       const verboseBlock = await bitcoinClient.getBlock(blockHash, 2);
       const block = BitcoinApi.convertBlock(verboseBlock);
       const txIds: string[] = verboseBlock.tx.map(tx => tx.txid);

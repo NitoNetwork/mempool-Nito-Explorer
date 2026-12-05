@@ -127,24 +127,27 @@ describe('Mempool Difficulty Adjustment', () => {
     }
   });
 
-  test('uses the announced tip before indexing finishes and keeps its deadline on the next poll', () => {
+  test('starts at receipt of an older-timestamped tip and keeps the deadline across indexing and polling', () => {
     const parent = { id: 'parent', height: 1000, timestamp: 50_000, bits: 0x1d000200 } as BlockExtended;
     const next = { id: 'child', height: 1001, previousblockhash: parent.id, timestamp: 50_030, bits: 0x1d000100 } as BlockExtended;
     const cached = [parent];
-    jest.useFakeTimers({ now: next.timestamp * 1000 });
+    const receivedAt = next.timestamp + 180;
+    jest.useFakeTimers({ now: receivedAt * 1000 });
     try {
       jest.spyOn(blocks, 'getBlocks').mockReturnValue(cached);
+      jest.spyOn(blocks, 'getObservedTipTime').mockImplementation(id => id === next.id ? receivedAt : undefined);
       jest.spyOn(blocks, 'getPreviousDifficultyRetarget').mockReturnValue(0);
       const history = jest.spyOn(blocks, 'getQuarterEpochBlockTime').mockReturnValue(next.timestamp - 503 * 60);
       const announced = difficultyAdjustment.getDifficultyAdjustment(next);
       expect(announced).toMatchObject({
         previousTime: next.timestamp, nextRetargetHeight: 1002, previousRetarget: 100, remainingTime: 120_000,
+        estimatedRetargetDate: (receivedAt + 120) * 1000,
       });
 
       expect(difficultyAdjustment.getDifficultyAdjustment()?.nextRetargetHeight).toBe(1001);
       cached.push(next);
       history.mockReturnValue(null);
-      jest.setSystemTime((next.timestamp + 6) * 1000);
+      jest.setSystemTime((receivedAt + 6) * 1000);
       expect(difficultyAdjustment.getDifficultyAdjustment()).toMatchObject({
         estimatedRetargetDate: announced?.estimatedRetargetDate, remainingTime: 114_000, nextRetargetHeight: 1002,
       });

@@ -88,6 +88,7 @@ export function calcDifficultyAdjustment(
   network: string,
   latestBlockTimestamp: number,
   tipDeadline?: number,
+  countdownStart = latestBlockTimestamp,
 ): DifficultyAdjustment {
   const EPOCH_BLOCK_LENGTH = 1; // Nito: per-block retarget
   const BLOCK_SECONDS_TARGET = 60; // Nito: 60-second blocks
@@ -147,7 +148,7 @@ export function calcDifficultyAdjustment(
   const timeAvg = Math.floor(timeAvgSecs * 1000);
   const adjustedTimeAvg = Math.floor(adjustedTimeAvgSecs * 1000);
   // Nito retargets at the next block. Only completed intervals set its deadline.
-  const estimatedRetargetDate = tipDeadline ?? (latestBlockTimestamp * 1000 + Math.floor(intervalAtTipSecs * 1000));
+  const estimatedRetargetDate = tipDeadline ?? (Math.floor(countdownStart * 1000) + Math.floor(intervalAtTipSecs * 1000));
   const remainingTime = Math.max(0, estimatedRetargetDate - nowSeconds * 1000);
 
   return {
@@ -185,9 +186,13 @@ class DifficultyAdjustmentApi {
       previousRetarget = calcBitsDifference(parent.bits, tip.bits);
     }
 
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const firstSeen = tip.extras?.firstSeen;
+    const observedAt = firstSeen != null && firstSeen > 1 ? firstSeen : blocks.getObservedTipTime(tip.id);
+    const countdownStart = observedAt != null ? Math.min(observedAt, nowSeconds) : tip.timestamp;
     const adjustment = calcDifficultyAdjustment(
-      tip.timestamp, blocks.getQuarterEpochBlockTime(), Math.floor(Date.now() / 1000),
-      tip.height, previousRetarget, network, tip.timestamp, this.deadlines.get(tip)
+      tip.timestamp, blocks.getQuarterEpochBlockTime(), nowSeconds,
+      tip.height, previousRetarget, network, tip.timestamp, this.deadlines.get(tip), countdownStart
     );
     this.deadlines.set(tip, adjustment.estimatedRetargetDate);
     return adjustment;
