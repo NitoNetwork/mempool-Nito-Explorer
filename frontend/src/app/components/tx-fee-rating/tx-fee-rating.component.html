@@ -1,3 +1,3 @@
-<span *ngIf="feeRating === 1" class="badge badge-success" i18n="tx-fee-rating.optimal|TX Fee Rating is Optimal">Optimal</span>
-<span *ngIf="feeRating === 2" class="badge badge-warning" placement="bottom" i18n-ngbTooltip="tx-fee-rating.warning-tooltip" ngbTooltip="This fee rate was about {{ overpaidTimes }} times the median fee rate observed in this block" i18n="tx-fee-rating.overpaid.warning|TX Fee Rating is Warning">High fee {{ overpaidTimes }}x</span>
-<span *ngIf="feeRating === 3" class="badge badge-danger" placement="bottom" i18n-ngbTooltip="tx-fee-rating.warning-tooltip" ngbTooltip="This fee rate was about {{ overpaidTimes }} times the median fee rate observed in this block" i18n="tx-fee-rating.overpaid.warning|TX Fee Rating is Warning">High fee {{ overpaidTimes }}x</span>
+@if (multiple$ | async; as multiple) {
+  <span class="badge badge-secondary" i18n="@@nito.block-fee-multiple">{{ multiple | number:'1.0-1' }}× the block median</span>
+}

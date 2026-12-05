@@ -11708,6 +11708,10 @@
         <source>See mempool size (in MvB) and transactions per second (in vB/s) visualized over time.</source>
         <target>Видете ја големината на мемпулот (во MvB) и трансакции во секунда (во vB/s) визуелизирани во текот на времето.</target>
       </trans-unit>
+      <trans-unit id="nito.block-fee-multiple" datatype="html">
+        <source><x id="INTERPOLATION"/>× the block median</source>
+        <target><x id="INTERPOLATION"/>× медијаната на блокот</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

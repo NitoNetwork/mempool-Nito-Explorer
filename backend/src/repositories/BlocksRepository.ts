@@ -1,3 +1,5 @@
+import type { IBitcoinApi } from '../api/bitcoin/bitcoin-api.interface';
+import { observedBlockFeeRates, observedCoreBlockFeeRates } from '../api/nito-block-fee-rates';
 import bitcoinApi, { bitcoinCoreApi } from '../api/bitcoin/bitcoin-api-factory';
 import { BlockExtended, BlockExtension, BlockPrice, EffectiveFeeStats } from '../mempool.interfaces';
 import DB from '../database';
@@ -40,6 +42,7 @@ interface DatabaseBlock {
   totalFees: Amount;
   medianFee: number;
   feeRange: string | number[] | null;
+  feeRateSample: string | BlockExtension['feeRateSample'] | null;
   reward: Amount;
   poolId: number;
   poolName: string;
@@ -87,6 +90,7 @@ const BLOCK_DB_FIELDS = `
   blocks.fees AS totalFees,
   blocks.median_fee AS medianFee,
   blocks.fee_span AS feeRange,
+  blocks.fee_rate_sample AS feeRateSample,
   blocks.reward,
   pools.unique_id AS poolId,
   pools.name AS poolName,
@@ -120,6 +124,23 @@ class BlocksRepository {
   private amountRepairs = new Map<string, Promise<ReturnType<typeof reconstructBlockAmounts> extends Promise<infer T> ? T : never>>();
   private amountReconstruction: Promise<void> | undefined;
   private amountReconstructionComplete = false;
+  private feeRateRepairs = new Map<string, ReturnType<typeof observedCoreBlockFeeRates>>();
+
+  /** Rebuild pre-upgrade blocks on first access, once per hash. @asyncUnsafe */
+  private $repairFeeRates(hash: string): ReturnType<typeof observedCoreBlockFeeRates> {
+    let repair = this.feeRateRepairs.get(hash);
+    if (!repair) {
+      repair = Promise.resolve<IBitcoinApi.VerboseBlock>(bitcoinClient.getBlock(hash, 2))
+        .then(block => observedCoreBlockFeeRates(bitcoinClient, block))
+        .then(/** @asyncUnsafe */ async stats => {
+          await DB.query('UPDATE blocks SET median_fee = ?, fee_span = ?, fee_rate_sample = ? WHERE hash = ?',
+            [stats.medianFee, JSON.stringify(stats.feeRange), JSON.stringify(stats.feeRateSample), hash]);
+          return stats;
+        }).finally(() => this.feeRateRepairs.delete(hash));
+      this.feeRateRepairs.set(hash, repair);
+    }
+    return repair;
+  }
 
   /** Resume the one-time historical rebuild before exposing monetary aggregates. @asyncUnsafe */
   public async $reconstructAmounts(): Promise<void> {
@@ -182,7 +203,7 @@ class BlocksRepository {
         total_inputs,       total_outputs,            total_input_amt,   total_output_amt,
         fee_percentiles,    segwit_total_txs,         segwit_total_size, segwit_total_weight,
         median_fee_amt,     coinbase_signature_ascii, definition_hash,   index_version,
-        stale,              first_seen,              amounts_version
+        stale,              first_seen,              amounts_version, fee_rate_sample
       ) VALUE (
         ?, ?, FROM_UNIXTIME(?), ?,
         ?, ?, ?, ?,
@@ -194,7 +215,7 @@ class BlocksRepository {
         ?, ?, ?, ?,
         ?, ?, ?, ?,
         ?, ?, ?, ?,
-        ?, FROM_UNIXTIME(?), 1
+        ?, FROM_UNIXTIME(?), 1, ?
       )`;
 
       const poolDbId = await PoolsRepository.$getPoolByUniqueId(block.extras.pool.id);
@@ -244,7 +265,8 @@ class BlocksRepository {
         poolsUpdater.currentSha,
         BlocksRepository.version,
         (block.stale ? 1 : 0),
-        block.extras.firstSeen === null ? 1 : block.extras.firstSeen // Sentinel value 1 indicates that we could not find first seen time
+        block.extras.firstSeen === null ? 1 : block.extras.firstSeen, // Sentinel value 1 indicates that we could not find first seen time
+        block.extras.feeRateSample ? JSON.stringify(block.extras.feeRateSample) : null,
       ];
 
       await DB.query(query, params);
@@ -1338,6 +1360,21 @@ class BlocksRepository {
     extras.totalFees = amount(dbBlk.totalFees);
     extras.medianFee = dbBlk.medianFee == null ? undefined : Number(dbBlk.medianFee);
     extras.feeRange = parseDatabaseJsonArray<number>(dbBlk.feeRange ?? [], 'blocks.fee_span');
+    if (config.MEMPOOL.BACKEND === 'electrum') {
+      if (dbBlk.feeRateSample != null) {
+        extras.feeRateSample = typeof dbBlk.feeRateSample === 'string' ? JSON.parse(dbBlk.feeRateSample) : dbBlk.feeRateSample;
+        extras.medianFee = extras.feeRange[3];
+      } else if (dbBlk.tx_count === 1) {
+        Object.assign(extras, observedBlockFeeRates([]));
+      } else {
+        try {
+          Object.assign(extras, await this.$repairFeeRates(dbBlk.id));
+        } catch (e) {
+          // A pruned node can still serve the indexed block without a fee comparison.
+          logger.debug(`Observed fee rates unavailable for block ${dbBlk.id}: ${e instanceof Error ? e.message : e}`);
+        }
+      }
+    }
     extras.reward = amount(dbBlk.reward);
     // Extract coinbase label from this specific block's coinbase text
     let coinbaseLabel = '';
@@ -1464,6 +1501,9 @@ class BlocksRepository {
   /** @asyncUnsafe */
   public async $migrateBlocks(): Promise<number> {
     await this.$reconstructAmounts();
+    if (config.MEMPOOL.BACKEND === 'electrum') {
+      return 0; // Nito's observed fee ranges are independent of CPFP.
+    }
     let blocksMigrated = 0;
     blocksMigrated = await this.$migrateBlocksToV1();
     if (blocksMigrated > 0) {

@@ -119,24 +119,27 @@ describe('Database Migration Integration Tests', () => {
     }
   });
 
-  test('migrates an isolated schema 110 copy to additive schema 112', async () => {
+  test('migrates an isolated schema 110 copy to additive schema 113', async () => {
     await DB.query('DROP TABLE IF EXISTS address_history_cursors');
+    await DB.query('ALTER TABLE blocks DROP COLUMN IF EXISTS fee_rate_sample');
     await DB.query('DROP TABLE IF EXISTS address_stats_cache');
     await DB.query(`UPDATE state SET number = 110 WHERE name = 'schema_version'`);
 
     await databaseMigration.$initializeOrMigrateDatabase();
 
     const [version] = await DB.query<any>(`SELECT number FROM state WHERE name = 'schema_version'`);
-    expect(Number(version[0].number)).toBe(112);
+    expect(Number(version[0].number)).toBe(113);
     const [tables] = await DB.query<any>(
       `SELECT TABLE_NAME FROM information_schema.tables
        WHERE table_schema = 'mempool_test'
        AND TABLE_NAME IN ('address_stats_cache', 'address_history_cursors')`
     );
     expect(tables).toHaveLength(2);
+    const [sample] = await DB.query<any>("SHOW COLUMNS FROM blocks LIKE 'fee_rate_sample'");
+    expect(sample).toHaveLength(1);
   }, 120000);
 
-  test('migrates an existing schema 111 cache to schema 112', async () => {
+  test('migrates an existing schema 111 cache to schema 113', async () => {
     await DB.query('DROP TABLE IF EXISTS address_history_cursors');
     await DB.query('ALTER TABLE address_stats_cache DROP COLUMN IF EXISTS tip_hash');
     await DB.query('ALTER TABLE address_stats_cache DROP COLUMN IF EXISTS tip_height');
@@ -145,7 +148,7 @@ describe('Database Migration Integration Tests', () => {
     await databaseMigration.$initializeOrMigrateDatabase();
 
     const [version] = await DB.query<any>(`SELECT number FROM state WHERE name = 'schema_version'`);
-    expect(Number(version[0].number)).toBe(112);
+    expect(Number(version[0].number)).toBe(113);
     const [columns] = await DB.query<any>(
       `SELECT COLUMN_NAME FROM information_schema.columns
        WHERE table_schema = 'mempool_test' AND table_name = 'address_stats_cache'

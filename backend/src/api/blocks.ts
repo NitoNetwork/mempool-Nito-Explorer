@@ -38,6 +38,7 @@ import CpfpRepository from '../repositories/CpfpRepository';
 import { parseDATUMTemplateCreator } from '../utils/bitcoin-script';
 import database from '../database';
 import { getBlockFirstSeenFromLogs, getOldestLogTimestampFromLogs, scanLogsForBlocksFirstSeen } from '../utils/file-read';
+import { observedBlockFeeRates, observedCoreBlockFeeRates } from './nito-block-fee-rates';
 import { calculateStaleBlockStats } from './nito-stale-block-stats';
 import { reconstructBlockAmounts } from '../repositories/nito-block-amounts';
 
@@ -67,7 +68,8 @@ class Blocks {
   }
 
   public setBlocks(blocks: BlockExtended[]) {
-    this.blocks = blocks;
+    // Restart from Core if a pre-upgrade disk or Redis cache contains truncated rates.
+    this.blocks = config.MEMPOOL.BACKEND === 'electrum' && blocks.some(block => !block.extras?.feeRateSample) ? [] : blocks;
   }
 
   public getBlockSummaries(): BlockSummary[] {
@@ -290,7 +292,7 @@ class Blocks {
    *
    * @asyncUnsafe
    */
-  private async $getBlockExtended(block: IEsploraApi.Block, transactions: TransactionExtended[]): Promise<BlockExtended> {
+  private async $getBlockExtended(block: IEsploraApi.Block, transactions: TransactionExtended[], verboseBlock?: IBitcoinApi.VerboseBlock): Promise<BlockExtended> {
     const coinbaseTx = transactionUtils.stripCoinbaseTransaction(transactions[0]);
 
     const blk: Partial<BlockExtended> = Object.assign({}, block);
@@ -315,18 +317,15 @@ class Blocks {
       extras.segwitTotalSize = 0;
       extras.segwitTotalWeight = 0;
     } else {
-      const stats: IBitcoinApi.BlockStats = await this.$getBlockStats(block, transactions);
+      const stats = await this.$getBlockStats(block, transactions);
       let feeStats = {
         medianFee: stats.feerate_percentiles[2], // 50th percentiles
         feeRange: [stats.minfeerate, stats.feerate_percentiles, stats.maxfeerate].flat(),
       };
-        // Core block statistics use serialized weight. Historical Orchard policy
-        // sizes are unavailable; do not replace these with unknown policy rates.
-        if (config.MEMPOOL.BACKEND !== 'electrum' && transactions?.length > 1) {
+      if (config.MEMPOOL.BACKEND !== 'electrum' && transactions?.length > 1) {
         feeStats = Common.calcEffectiveFeeStatistics(transactions);
       }
-      extras.medianFee = feeStats.medianFee;
-      extras.feeRange = feeStats.feeRange;
+      Object.assign(extras, stats.observedRates ?? feeStats);
       extras.totalFees = amount(stats.totalfee);
       extras.avgFee = amount(stats.avgfee);
       extras.avgFeeRate = stats.avgfeerate;
@@ -383,7 +382,14 @@ class Blocks {
       // Turnover within a block may exceed MAX_MONEY (or int64) even though
       // every transaction is valid. Reconstruct public sums with BigInt.
       const complete = transactions.length === block.tx_count;
-      const ordinary = complete ? transactions.slice(1) : (await bitcoinClient.getBlock(block.id, 2)).tx.slice(1);
+      if ((!extras.feeRateSample && block.tx_count > 1) || !complete) {
+        verboseBlock ??= await bitcoinClient.getBlock(block.id, 2);
+      }
+      if (!extras.feeRateSample) {
+        const observed = block.tx_count === 1 ? observedBlockFeeRates([]) : await observedCoreBlockFeeRates(bitcoinClient, verboseBlock!);
+        Object.assign(extras, observed);
+      }
+      const ordinary: (TransactionExtended | IBitcoinApi.VerboseTransaction)[] = complete ? transactions.slice(1) : verboseBlock!.tx.slice(1);
       extras.totalOutputAmt = sumAmounts(ordinary.flatMap(tx => tx.vout.map(output => complete ? output.value : coinToNitoshi(output.value))));
       const metadataComplete = ordinary.every(tx => !tx.has_private_bundle || tx.private_bundle?.value_balance != null);
       extras.totalInputAmt = metadataComplete
@@ -442,7 +448,7 @@ class Blocks {
   }
 
   /** @asyncUnsafe */
-  private async $getBlockStats(block: IEsploraApi.Block, transactions: TransactionExtended[]): Promise<IBitcoinApi.BlockStats> {
+  private async $getBlockStats(block: IEsploraApi.Block, transactions: TransactionExtended[]): Promise<IBitcoinApi.BlockStats & { observedRates?: ReturnType<typeof observedBlockFeeRates> }> {
     if (!block.stale) {
       return bitcoinClient.getBlockStats(block.id);
     }
@@ -1225,7 +1231,7 @@ class Blocks {
         accelerations = accelerations.filter(a => a.pools.includes(pool.uniqueId));
       }
       const cpfpSummary: CpfpSummary = calculateGoodBlockCpfp(block.height, transactions, accelerations.map(a => ({ txid: a.txid, max_bid: a.feeDelta })));
-      const blockExtended: BlockExtended = await this.$getBlockExtended(block, cpfpSummary.transactions);
+      const blockExtended: BlockExtended = await this.$getBlockExtended(block, cpfpSummary.transactions, verboseBlock);
       const blockSummary: BlockSummary = this.summarizeBlockTransactions(block.id, block.height, cpfpSummary.transactions);
       this.updateTimerProgress(timer, `got block data for ${this.currentBlockHeight}`);
 
@@ -1862,8 +1868,10 @@ class Blocks {
         await this.$saveCpfp(hash, height, summary);
       }
 
-      const effectiveFeeStats = Common.calcEffectiveFeeStatistics(summary.transactions);
-      await blocksRepository.$saveEffectiveFeeStats(hash, effectiveFeeStats);
+      if (config.MEMPOOL.BACKEND !== 'electrum') {
+        const effectiveFeeStats = Common.calcEffectiveFeeStatistics(summary.transactions);
+        await blocksRepository.$saveEffectiveFeeStats(hash, effectiveFeeStats);
+      }
 
       return summary;
     } else {

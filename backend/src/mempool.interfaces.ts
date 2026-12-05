@@ -301,6 +301,7 @@ export const TransactionFlags = {
 export interface BlockExtension {
   totalFees: Amount | null;
   medianFee: number | null; // median fee rate
+  feeRateSample?: { paidTxCount: number; medianTxFee: string; medianTxWeight: number };
   feeRange: number[]; // fee rate percentiles
   reward: Amount | null;
   matchRate: number | null;

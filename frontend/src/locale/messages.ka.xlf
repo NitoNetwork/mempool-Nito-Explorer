@@ -11720,6 +11720,10 @@
         <source>Total</source>
         <target>სულ</target>
       </trans-unit>
+      <trans-unit id="nito.block-fee-multiple" datatype="html">
+        <source><x id="INTERPOLATION"/>× the block median</source>
+        <target>ბლოკის მედიანის <x id="INTERPOLATION"/>×</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

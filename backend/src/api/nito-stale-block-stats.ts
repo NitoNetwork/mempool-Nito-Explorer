@@ -1,3 +1,4 @@
+import { observedBlockFeeRates } from './nito-block-fee-rates';
 import { IBitcoinApi } from './bitcoin/bitcoin-api.interface';
 import { IEsploraApi } from './bitcoin/esplora-api.interface';
 import { TransactionExtended } from '../mempool.interfaces';
@@ -36,34 +37,12 @@ function calculateFeeRate(fee: bigint, weight: number): number {
   return weight ? Number((fee * 4n) / BigInt(weight)) : 0;
 }
 
-function calculateFeeRatePercentiles(entries: { rate: number; weight: number }[], totalWeight: number): [number, number, number, number, number] {
-  if (!entries.length || !totalWeight) {
-    return [0, 0, 0, 0, 0];
-  }
-  entries.sort((left, right) => left.rate - right.rate);
-  const thresholds = [totalWeight / 10, totalWeight / 4, totalWeight / 2, totalWeight * 3 / 4, totalWeight * 9 / 10];
-  const result: number[] = [];
-  let cumulativeWeight = 0;
-  let threshold = 0;
-  for (const entry of entries) {
-    cumulativeWeight += entry.weight;
-    while (threshold < thresholds.length && cumulativeWeight >= thresholds[threshold]) {
-      result.push(entry.rate);
-      threshold++;
-    }
-  }
-  while (result.length < thresholds.length) {
-    result.push(entries[entries.length - 1].rate);
-  }
-  return result as [number, number, number, number, number];
-}
-
 /** Core cannot calculate getblockstats for stale blocks after undo data is discarded. */
 export function calculateStaleBlockStats(
   block: IEsploraApi.Block,
   transactions: TransactionExtended[],
   exactTransactionFees: Amount[],
-): IBitcoinApi.BlockStats {
+): IBitcoinApi.BlockStats & { observedRates: ReturnType<typeof observedBlockFeeRates> } {
   if (!transactions.length) {
     throw new Error('Cannot calculate stale block statistics without transactions');
   }
@@ -84,12 +63,8 @@ export function calculateStaleBlockStats(
   const totalFee = fees.reduce((sum, fee) => sum + fee, 0n);
   const totalSize = sizes.reduce((sum, size) => sum + size, 0);
   const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
-  const feeRates = fees.map((fee, index) => ({
-    rate: calculateFeeRate(fee, weights[index]),
-    weight: weights[index],
-  }));
+  const observedRates = observedBlockFeeRates(ordinary.map((tx, i) => ({ fee: exactTransactionFees[i], weight: tx.weight })));
   const sortedFees = [...fees].sort((left, right) => left < right ? -1 : left > right ? 1 : 0);
-  const sortedRates = feeRates.map(entry => entry.rate).sort((left, right) => left - right);
   const reward = BigInt(sumAmounts(transactions[0].vout.map(vout => vout.value)));
   const outputs = transactions.reduce((sum, tx) => sum + tx.vout.length, 0);
   const inputs = ordinary.reduce((sum, tx) => sum + tx.vin.length, 0);
@@ -100,17 +75,18 @@ export function calculateStaleBlockStats(
     avgfeerate: calculateFeeRate(totalFee, totalWeight),
     avgtxsize: ordinary.length ? Math.trunc(totalSize / ordinary.length) : 0,
     blockhash: block.id,
-    feerate_percentiles: calculateFeeRatePercentiles([...feeRates], totalWeight),
+    observedRates,
+    feerate_percentiles: observedRates.feeRange.slice(1, 6) as IBitcoinApi.BlockStats['feerate_percentiles'],
     height: block.height,
     ins: inputs,
     maxfee: sortedFees.length ? sortedFees[sortedFees.length - 1].toString() : '0',
-    maxfeerate: sortedRates.length ? sortedRates[sortedRates.length - 1] : 0,
+    maxfeerate: observedRates.feeRange[6],
     maxtxsize: sizes.length ? Math.max(...sizes) : 0,
     medianfee: truncatedMedian([...fees]),
     mediantime: block.mediantime,
     mediantxsize: numericMedian([...sizes]),
     minfee: sortedFees.length ? sortedFees[0].toString() : '0',
-    minfeerate: sortedRates.length ? sortedRates[0] : 0,
+    minfeerate: observedRates.feeRange[0],
     mintxsize: sizes.length ? Math.min(...sizes) : 0,
     outs: outputs,
     subsidy: (reward - totalFee).toString(),

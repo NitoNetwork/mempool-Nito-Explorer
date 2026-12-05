@@ -94,14 +94,21 @@ assert.equal(money.feeRate({ ...privateFeeTx, fee: '-1' }), -1);
 assert.equal(money.feeRate({ fee: '70000', weight: 28000 }), 10);
 assert.equal(money.packageFeeRate([privateFeeTx, { fee: '10000', weight: 4000 }], true), -1);
 assert.equal(money.packageFeeRate([privateFeeTx, { fee: '10000', policy_vsize: 1000 }], true), 10);
-const { TxFeeRatingComponent } = load('src/app/components/tx-fee-rating/tx-fee-rating.component.ts');
-const rating = new TxFeeRatingComponent({ env: { BLOCK_WEIGHT_UNITS: 4000000 } }, null, null);
-rating.tx = { ...privateFeeTx, effectiveFeePerVsize: -1, policy_vsize: undefined };
-rating.calculateRatings({ weight: 10000, extras: { medianFee: 1 } });
-assert.equal(rating.feeRating, undefined);
-rating.tx = privateFeeTx;
-rating.calculateRatings({ weight: 10000, extras: { medianFee: 1 } });
-assert.equal(rating.feeRating, 2);
+const { blockFeeMultiple } = load('src/app/shared/nito-money.ts');
+const sample = { paidTxCount: 3, medianTxFee: '100', medianTxWeight: 400 };
+const transparent = { fee: '200', weight: 400 };
+const confirmedSegwit = { fee: '1832', weight: 3665, vsize: 917, status: { confirmed: true } };
+assert.equal(money.feeRate(confirmedSegwit), 1832 * 4 / 3665);
+assert.equal(blockFeeMultiple({ ...confirmedSegwit, fee: '3665' }, sample), 4);
+assert.equal(blockFeeMultiple(transparent, sample), 2);
+assert.equal(blockFeeMultiple({ ...transparent, fee: '199', effectiveFeePerVsize: 5 }, sample), null);
+assert.equal(blockFeeMultiple({ ...transparent, fee: '240' }, sample), 2.4);
+assert.equal(blockFeeMultiple(transparent, { ...sample, paidTxCount: 2 }), null);
+assert.equal(blockFeeMultiple(transparent, { ...sample, medianTxFee: '0' }), null);
+assert.equal(blockFeeMultiple(privateFeeTx, sample), null);
+assert.equal(blockFeeMultiple({ ...privateFeeTx, policy_vsize: undefined }, sample), null);
+assert.equal(blockFeeMultiple({ fee: '18014398509481985', weight: 400 },
+  { ...sample, medianTxFee: '9007199254740993' }), null);
 
 const { WalletStats } = load('src/app/shared/wallet-stats.ts');
 const stats = new WalletStats([

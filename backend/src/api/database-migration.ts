@@ -9,7 +9,7 @@ import { exactMoneyColumnMigrations, legacyStatisticsMoneyMigrations } from './n
 import { parseDatabaseJsonArray } from '../utils/database-json';
 
 class DatabaseMigration {
-  private static currentVersion = 112;
+  private static currentVersion = 113;
   private queryTimeout = 3600_000;
   private statisticsAddedIndexed = false;
   private uniqueLogs: string[] = [];
@@ -1275,6 +1275,13 @@ class DatabaseMigration {
         ADD COLUMN IF NOT EXISTS tip_height int unsigned NULL`);
       await this.$executeQuery(this.getCreateAddressHistoryCursorsQuery(), await this.$checkIfTableExists('address_history_cursors'));
       await this.updateToSchemaVersion(112);
+    }
+
+    if (databaseSchemaVersion < 113) {
+      if (isBitcoin) {
+        await this.$executeQuery('ALTER TABLE blocks ADD COLUMN IF NOT EXISTS fee_rate_sample JSON NULL');
+      }
+      await this.updateToSchemaVersion(113);
     }
   }
 

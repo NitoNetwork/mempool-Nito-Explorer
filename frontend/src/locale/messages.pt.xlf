@@ -11744,6 +11744,10 @@
         <source>See mempool transactions, confirmed transactions, balance, and more for <x id="PH" equiv-text="this.stateService.network===&apos;liquid&apos;||this.stateService.network===&apos;liquidtestnet&apos;?&apos;Liquid&apos;:&apos;Nito&apos;"/><x id="PH_1" equiv-text="seoDescriptionNetwork(this.stateService.network)"/> wallet <x id="INTERPOLATION" equiv-text="walletName"/>.</source>
         <target>Veja transações no mempool, transações confirmadas, saldo e mais para a carteira <x id="PH" equiv-text="this.stateService.network==='liquid'||this.stateService.network==='liquidtestnet'?'Liquid':'Nitocoin'"/><x id="PH_1" equiv-text="seoDescriptionNetwork(this.stateService.network)"/> <x id="INTERPOLATION" equiv-text="walletName"/>.</target>
       </trans-unit>
+      <trans-unit id="nito.block-fee-multiple" datatype="html">
+        <source><x id="INTERPOLATION"/>× the block median</source>
+        <target><x id="INTERPOLATION"/>× a mediana do bloco</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

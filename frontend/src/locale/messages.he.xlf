@@ -11761,6 +11761,10 @@
         <source><x id="PH" equiv-text="this.amountShortenerPipe.transform(isp[2] / 100000000, 2)"/> NITO</source>
         <target><x id="PH" equiv-text="this.amountShortenerPipe.transform(isp[2] / 100000000, 2)"/> ביטקוין</target>
       </trans-unit>
+      <trans-unit id="nito.block-fee-multiple" datatype="html">
+        <source><x id="INTERPOLATION"/>× the block median</source>
+        <target><x id="INTERPOLATION"/>× חציון שיעור העמלה בבלוק</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

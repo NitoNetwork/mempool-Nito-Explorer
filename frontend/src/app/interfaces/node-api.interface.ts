@@ -200,6 +200,7 @@ export interface PoolStat {
 export interface BlockExtension {
   totalFees?: Nitoshi;
   medianFee?: number;
+  feeRateSample?: { paidTxCount: number; medianTxFee: string; medianTxWeight: number };
   minFee?: number;
   maxFee?: number;
   feeRange?: number[];

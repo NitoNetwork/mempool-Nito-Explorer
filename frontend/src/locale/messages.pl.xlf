@@ -11746,6 +11746,10 @@
         <source>Total</source>
         <target>Łącznie</target>
       </trans-unit>
+      <trans-unit id="nito.block-fee-multiple" datatype="html">
+        <source><x id="INTERPOLATION"/>× the block median</source>
+        <target><x id="INTERPOLATION"/>× mediana bloku</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

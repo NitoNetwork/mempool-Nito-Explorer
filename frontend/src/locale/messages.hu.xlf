@@ -11745,6 +11745,10 @@
         <source>Total</source>
         <target>Összes</target>
       </trans-unit>
+      <trans-unit id="nito.block-fee-multiple" datatype="html">
+        <source><x id="INTERPOLATION"/>× the block median</source>
+        <target>A blokk mediánjának <x id="INTERPOLATION"/>× értéke</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

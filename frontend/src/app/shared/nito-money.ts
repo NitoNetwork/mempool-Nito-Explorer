@@ -58,6 +58,7 @@ export function amountRate(value: Nitoshi, denominator: number): number {
 }
 
 interface FeeTransaction {
+  status?: string | { confirmed?: boolean };
   fee?: Nitoshi;
   policy_vsize?: number;
   vsize?: number;
@@ -72,9 +73,30 @@ export function policyVsize(tx: FeeTransaction): number {
   return Number.isFinite(size) && size > 0 ? size : 0;
 }
 
+function feeRateVsize(tx: FeeTransaction): number {
+  // Core's ordinary vsize rounds weight/4 up. Use the same serialized weight
+  // as the block statistics unless a distinct policy size applies.
+  if (typeof tx.status === 'object' && tx.status?.confirmed && !tx.has_private_bundle && !tx.private_bundle && Number.isSafeInteger(tx.weight) && tx.weight > 0 &&
+      (tx.policy_vsize == null || tx.policy_vsize === Math.ceil(tx.weight / 4))) {
+    return tx.weight / 4;
+  }
+  return policyVsize(tx);
+}
+
 export function transactionFeeRate(tx: FeeTransaction): number {
-  const size = policyVsize(tx);
+  const size = feeRateVsize(tx);
   return tx.fee != null && compareAmounts(tx.fee, 0) >= 0 && size > 0 ? approximateAmount(tx.fee) / size : -1;
+}
+
+/** Compare the paid rate with the block's serialized-weight median before any display rounding. */
+export function blockFeeMultiple(tx: FeeTransaction, sample?: { paidTxCount: number; medianTxFee: Nitoshi; medianTxWeight: number }): number | null {
+  if (!sample || sample.paidTxCount < 3 || !Number.isSafeInteger(tx.weight) || tx.weight <= 0 ||
+      !Number.isSafeInteger(sample.medianTxWeight) || sample.medianTxWeight <= 0 || feeRateVsize(tx) * 4 !== tx.weight) {
+    return null;
+  }
+  const numerator = atoms(tx.fee) * BigInt(sample.medianTxWeight);
+  const denominator = atoms(sample.medianTxFee) * BigInt(tx.weight);
+  return denominator > 0n && numerator >= 2n * denominator ? Number(numerator) / Number(denominator) : null;
 }
 
 export function packageFeeRate(transactions: FeeTransaction[], requirePolicy = false): number {

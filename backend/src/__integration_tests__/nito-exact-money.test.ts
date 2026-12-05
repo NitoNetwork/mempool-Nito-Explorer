@@ -65,7 +65,7 @@ describe('Exact Nito monetary persistence', () => {
     await insertTestBlock({ height: 2000, hash, poolId, tx_count: 2 });
     const source = jest.spyOn(bitcoinClient, 'getBlock').mockResolvedValue({ height: 2000, tx: [
       { vout: [{ value: '90071992.54740994' }] },
-      { vout: [{ value: '1.00000000' }], has_private_bundle: true,
+      { fee: '90071992.54740993', weight: 400, vout: [{ value: '1.00000000' }], has_private_bundle: true,
         private_bundle: { actions: 1, flags: 3, has_auth: true, value_balance: '-0.00000001' } },
     ] } as any);
     const stats = jest.spyOn(bitcoinClient, 'getBlockStats').mockResolvedValue({
@@ -80,7 +80,9 @@ describe('Exact Nito monetary persistence', () => {
       expect(rebuilt!.extras.totalInputAmt).toBe('9007199354740994');
       const [stored]: any = await DB.query('SELECT amounts_version FROM blocks WHERE hash=?', [hash]);
       expect(stored[0].amounts_version).toBe(1);
-      expect(source).toHaveBeenCalledTimes(1);
+      expect(rebuilt!.extras.feeRateSample).toEqual({ paidTxCount: 1, medianTxFee: '9007199254740993', medianTxWeight: 400 });
+      expect((await blocks.$getBlockByHash(hash))!.extras.feeRateSample).toEqual(rebuilt!.extras.feeRateSample);
+      expect(source).toHaveBeenCalledTimes(2); // One amount rebuild and one persistent fee-rate rebuild.
       expect(stats).toHaveBeenCalledTimes(1);
       const history = await blocks.$getHistoricalBlockFees(60, null);
       const totalRewards = await blocks.$getHistoricalBlockRewards(60, null);

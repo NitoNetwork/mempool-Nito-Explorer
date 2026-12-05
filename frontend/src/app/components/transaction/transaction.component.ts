@@ -886,6 +886,7 @@ export class TransactionComponent implements OnInit, AfterViewInit, OnDestroy {
         block_hash: block.id,
         block_time: block.timestamp,
       };
+      this.tx.feePerVsize = money.feeRate(this.tx);
       this.pool = block.extras.pool;
       this.txChanged$.next(true);
       this.stateService.markBlock$.next({ blockHeight: block.height });

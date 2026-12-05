@@ -11739,6 +11739,10 @@
         <source>Error decoding transaction, reason: <x id="INTERPOLATION" equiv-text="{{ error | nitoActivationText:(stateService.orchardActivated$ | async) }}"/></source>
         <target>Eroare la decodarea tranzacției, motiv: <x id="INTERPOLATION" equiv-text="{{ error }}"/></target>
       </trans-unit>
+      <trans-unit id="nito.block-fee-multiple" datatype="html">
+        <source><x id="INTERPOLATION"/>× the block median</source>
+        <target><x id="INTERPOLATION"/>× mediana blocului</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

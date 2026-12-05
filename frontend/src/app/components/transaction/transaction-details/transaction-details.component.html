@@ -249,8 +249,7 @@
       <td i18n="transaction.fee-rate|Transaction fee rate">Fee rate</td>
       <td>
         <app-fee-rate *ngIf="money.compare(tx.fee, 0) >= 0 && tx.feePerVsize >= 0" [fee]="tx.feePerVsize"></app-fee-rate><span *ngIf="money.compare(tx.fee, 0) < 0 || tx.feePerVsize < 0">Unknown</span>
-        @if (tx?.status?.confirmed && money.compare(tx.fee, 0) > 0 && money.feeRate(tx) >= 0 && !hasEffectiveFeeRate && !accelerationInfo) {
-          &nbsp;
+        @if (tx?.status?.confirmed && money.compare(tx.fee, 0) > 0 && money.feeRate(tx) >= 0) {
           <app-tx-fee-rating [tx]="tx"></app-tx-fee-rating>
         }
       </td>
@@ -279,9 +278,6 @@
               } @else { Unknown }
             }
 
-            @if (tx?.status?.confirmed && !tx.acceleration && !accelerationInfo && money.compare(tx.fee, 0) > 0 && money.feeRate(tx) >= 0 && tx.effectiveFeePerVsize > 0) {
-              <app-tx-fee-rating class="ml-2 mr-2 effective-fee-rating" [tx]="tx"></app-tx-fee-rating>
-            }
           </div>
           @if (hasCpfp) {
             <button type="button" class="btn btn-outline-info btn-sm btn-small-height float-right" (click)="toggleCpfp()">CPFP</button>

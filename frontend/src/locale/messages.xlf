@@ -10602,6 +10602,9 @@
           <context context-type="linenumber">173</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="nito.block-fee-multiple" datatype="html">
+        <source><x id="INTERPOLATION"/>× the block median</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

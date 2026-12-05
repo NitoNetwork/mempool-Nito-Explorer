@@ -1,10 +1,9 @@
-import { money, Nitoshi } from '@app/shared/nito-money';
-import { Component, ChangeDetectionStrategy, OnChanges, Input, OnInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, Input, OnChanges } from '@angular/core';
+import { Observable, catchError, map, of } from 'rxjs';
 import { Transaction } from '@interfaces/electrs.interface';
-import { StateService } from '@app/services/state.service';
-import { Subscription } from 'rxjs';
-import { BlockExtended } from '@interfaces/node-api.interface';
+import { ApiService } from '@app/services/api.service';
 import { CacheService } from '@app/services/cache.service';
+import { blockFeeMultiple } from '@app/shared/nito-money';
 
 @Component({
   selector: 'app-tx-fee-rating',
@@ -13,71 +12,24 @@ import { CacheService } from '@app/services/cache.service';
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TxFeeRatingComponent implements OnInit, OnChanges, OnDestroy {
+export class TxFeeRatingComponent implements OnChanges {
   @Input() tx: Transaction;
+  multiple$: Observable<number | null>;
 
-  blocksSubscription: Subscription;
+  constructor(private cacheService: CacheService, private apiService: ApiService) {}
 
-  medianFeeNeeded: number;
-  overpaidTimes: number;
-  feeRating: number;
-
-  blocks: BlockExtended[] = [];
-
-  constructor(
-    private stateService: StateService,
-    private cacheService: CacheService,
-    private cd: ChangeDetectorRef,
-  ) { }
-
-  ngOnInit() {
-    this.blocksSubscription = this.cacheService.loadedBlocks$.subscribe((block) => {
-      if (this.tx.status.confirmed && this.tx.status.block_height === block.height && block?.extras?.medianFee > 0) {
-        this.calculateRatings(block);
-        this.cd.markForCheck();
-      }
-    });
-  }
-
-  ngOnChanges() {
-    this.feeRating = undefined;
-    if (!this.tx.status.confirmed) {
+  ngOnChanges(): void {
+    const tx = this.tx;
+    const hash = tx?.status?.block_hash;
+    if (!tx?.status?.confirmed || !hash) {
+      this.multiple$ = of(null);
       return;
     }
-    this.cacheService.loadBlock(this.tx.status.block_height);
-
-    const foundBlock = this.cacheService.getCachedBlock(this.tx.status.block_height) || null;
-    if (foundBlock && foundBlock?.extras?.medianFee > 0) {
-      this.calculateRatings(foundBlock);
-    }
-  }
-
-  ngOnDestroy() {
-    this.blocksSubscription.unsubscribe();
-  }
-
-  calculateRatings(block: BlockExtended) {
-    this.feeRating = undefined;
-    if (money.feeRate(this.tx) < 0 || money.compare(this.tx.fee, 0) <= 0) { return; }
-    const feePervByte = this.tx.effectiveFeePerVsize >= 0 ? this.tx.effectiveFeePerVsize : money.feeRate(this.tx);
-    this.medianFeeNeeded = block?.extras?.medianFee;
-
-    // Keep the observed block median even when the block is not full. Treating
-    // every under-filled block as 1 nitoshi/vB produces misleading 5x/100x
-    // "overpaid" badges on normal Nito transactions.
-    if (this.medianFeeNeeded < 1) {
-      this.medianFeeNeeded = 1;
-    }
-
-    this.overpaidTimes = Math.round(feePervByte / this.medianFeeNeeded);
-
-    if (feePervByte <= this.medianFeeNeeded || this.overpaidTimes < 2) {
-      this.feeRating = 1;
-    } else {
-      this.feeRating = 2;
-      if (this.overpaidTimes > 10) {
-        this.feeRating = 3;
-      }
-    }
+    const cached = this.cacheService.getCachedBlock(tx.status.block_height);
+    const block$ = cached?.id === hash ? of(cached) : this.apiService.getBlock$(hash);
+    this.multiple$ = block$.pipe(
+      map(block => block.id === hash ? blockFeeMultiple(tx, block.extras?.feeRateSample) : null),
+      catchError(() => of(null)),
+    );
   }
 }
