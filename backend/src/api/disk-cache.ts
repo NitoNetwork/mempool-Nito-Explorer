@@ -227,7 +227,7 @@ class DiskCache {
 
       await memPool.$setMempool(data.mempool);
       if (!this.ignoreBlocksCache) {
-        blocks.setBlocks(data.blocks);
+        await blocks.setBlocks(data.blocks);
         blocks.setBlockSummaries(data.blockSummaries || []);
       } else {
         logger.info('Re-saving cache with empty recent blocks data');

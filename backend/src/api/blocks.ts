@@ -67,9 +67,24 @@ class Blocks {
     return this.blocks;
   }
 
-  public setBlocks(blocks: BlockExtended[]) {
-    // Restart from Core if a pre-upgrade disk or Redis cache contains truncated rates.
-    this.blocks = config.MEMPOOL.BACKEND === 'electrum' && blocks.some(block => !block.extras?.feeRateSample) ? [] : blocks;
+  /** Restore cached block identities before upgrading their fee statistics. @asyncUnsafe */
+  public async setBlocks(blocks: BlockExtended[]): Promise<void> {
+    this.blocks = blocks;
+    if (config.MEMPOOL.BACKEND !== 'electrum') {
+      return;
+    }
+    for (const block of blocks) {
+      if (!block.extras || block.extras.feeRateSample || !(block.tx_count > 0)) {
+        continue;
+      }
+      try {
+        const observed = block.tx_count === 1 ? observedBlockFeeRates([])
+          : await observedCoreBlockFeeRates(bitcoinClient, await bitcoinClient.getBlock(block.id, 2));
+        Object.assign(block.extras, observed);
+      } catch (e) {
+        logger.debug(`Cached fee rates unavailable for block ${block.id}: ${e instanceof Error ? e.message : e}`);
+      }
+    }
   }
 
   public getBlockSummaries(): BlockSummary[] {

@@ -368,7 +368,7 @@ class RedisCache {
     if (!this.ignoreBlocksCache) {
       const loadedBlocks = await this.$getBlocks();
       const loadedBlockSummaries = await this.$getBlockSummaries();
-      blocks.setBlocks(loadedBlocks || []);
+      await blocks.setBlocks(loadedBlocks || []);
       blocks.setBlockSummaries(loadedBlockSummaries || []);
     }
     // Set other data

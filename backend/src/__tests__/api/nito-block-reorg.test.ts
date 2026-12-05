@@ -104,6 +104,19 @@ describe('Core canonical branch polling', () => {
     expect(confirmed).not.toHaveBeenCalled();
   });
 
+  test('upgrades cached fees without replaying the tip or losing its block identity', async () => {
+    const cached = { ...chain.get(110), tx_count: 2 };
+    chain.set(110, { ...cached, tx: [cached.tx[0], { ...cached.tx[1], fee: '0.00001832', weight: 3665 }] });
+    await blocks.setBlocks([cached]);
+    expect(blocks.getBlocks()[0]).toBe(cached);
+    expect(cached.extras).toMatchObject({
+      medianFee: 4 * 1832 / 3665,
+      feeRateSample: { paidTxCount: 1, medianTxFee: '1832', medianTxWeight: 3665 },
+    });
+    expect(await blocks.$updateBlocks()).toBe(0);
+    expect(websocket.handleReorg).not.toHaveBeenCalled();
+  });
+
   test('does not replay an unchanged canonical tip', async () => {
     blocks.setBlocks(Array.from(chain.values()));
     expect(await blocks.$updateBlocks()).toBe(0);
