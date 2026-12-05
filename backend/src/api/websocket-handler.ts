@@ -1220,7 +1220,7 @@ class WebsocketHandler {
     const mBlocks = mempoolBlocks.getMempoolBlocks();
     const mBlockDeltas = mempoolBlocks.getMempoolBlockDeltas();
 
-    const da = difficultyAdjustment.getDifficultyAdjustment();
+    const da = difficultyAdjustment.getDifficultyAdjustment(block);
     const fees = feeApi.getPreciseRecommendedFee();
     const mempoolInfo = memPool.getMempoolInfo();
 

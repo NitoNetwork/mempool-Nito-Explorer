@@ -111,8 +111,6 @@ describe('Mempool Difficulty Adjustment', () => {
     jest.useFakeTimers({ now: tip * 1000 });
     try {
       jest.spyOn(blocks, 'getBlocks').mockImplementation(() => [block]);
-      jest.spyOn(blocks, 'getCurrentBlockHeight').mockReturnValue(block.height);
-      jest.spyOn(blocks, 'getLastDifficultyAdjustmentTime').mockImplementation(() => block.timestamp);
       jest.spyOn(blocks, 'getPreviousDifficultyRetarget').mockReturnValue(0);
       const history = jest.spyOn(blocks, 'getQuarterEpochBlockTime').mockReturnValue(null);
 
@@ -123,6 +121,33 @@ describe('Mempool Difficulty Adjustment', () => {
 
       block = { ...block, id: 'replacement', timestamp: tip + 6 };
       expect(difficultyAdjustment.getDifficultyAdjustment()?.remainingTime).toBe(90_000);
+    } finally {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+    }
+  });
+
+  test('uses the announced tip before indexing finishes and keeps its deadline on the next poll', () => {
+    const parent = { id: 'parent', height: 1000, timestamp: 50_000, bits: 0x1d000200 } as BlockExtended;
+    const next = { id: 'child', height: 1001, previousblockhash: parent.id, timestamp: 50_030, bits: 0x1d000100 } as BlockExtended;
+    const cached = [parent];
+    jest.useFakeTimers({ now: next.timestamp * 1000 });
+    try {
+      jest.spyOn(blocks, 'getBlocks').mockReturnValue(cached);
+      jest.spyOn(blocks, 'getPreviousDifficultyRetarget').mockReturnValue(0);
+      const history = jest.spyOn(blocks, 'getQuarterEpochBlockTime').mockReturnValue(next.timestamp - 503 * 60);
+      const announced = difficultyAdjustment.getDifficultyAdjustment(next);
+      expect(announced).toMatchObject({
+        previousTime: next.timestamp, nextRetargetHeight: 1002, previousRetarget: 100, remainingTime: 120_000,
+      });
+
+      expect(difficultyAdjustment.getDifficultyAdjustment()?.nextRetargetHeight).toBe(1001);
+      cached.push(next);
+      history.mockReturnValue(null);
+      jest.setSystemTime((next.timestamp + 6) * 1000);
+      expect(difficultyAdjustment.getDifficultyAdjustment()).toMatchObject({
+        estimatedRetargetDate: announced?.estimatedRetargetDate, remainingTime: 114_000, nextRetargetHeight: 1002,
+      });
     } finally {
       jest.restoreAllMocks();
       jest.useRealTimers();

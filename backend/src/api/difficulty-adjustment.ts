@@ -1,5 +1,5 @@
 import config from '../config';
-import { IDifficultyAdjustment } from '../mempool.interfaces';
+import { BlockExtended, IDifficultyAdjustment } from '../mempool.interfaces';
 import blocks from './blocks';
 
 export interface DifficultyAdjustment {
@@ -167,27 +167,29 @@ export function calcDifficultyAdjustment(
 }
 
 class DifficultyAdjustmentApi {
-  private countdown?: { blockId: string; deadline: number };
+  private readonly deadlines = new WeakMap<BlockExtended, number>();
 
-  public getDifficultyAdjustment(): IDifficultyAdjustment | null {
-    const DATime = blocks.getLastDifficultyAdjustmentTime();
-    const previousRetarget = blocks.getPreviousDifficultyRetarget();
-    const blockHeight = blocks.getCurrentBlockHeight();
+  public getDifficultyAdjustment(announcedBlock?: BlockExtended): IDifficultyAdjustment | null {
     const blocksCache = blocks.getBlocks();
-    const latestBlock = blocksCache[blocksCache.length - 1];
-    if (!latestBlock) {
+    const cachedTip = blocksCache[blocksCache.length - 1];
+    const tip = announcedBlock ?? cachedTip;
+    if (!tip) {
       return null;
     }
-    const nowSeconds = Math.floor(new Date().getTime() / 1000);
-    const quarterEpochBlockTime = blocks.getQuarterEpochBlockTime();
 
-    // History can be refreshed while the next block is still being indexed.
-    const tipDeadline = this.countdown?.blockId === latestBlock.id ? this.countdown.deadline : undefined;
+    // The block callback runs before the announced tip is appended to the cache.
+    const parent = tip.id === cachedTip?.id ? blocksCache[blocksCache.length - 2] : cachedTip;
+    const network = config.MEMPOOL.NETWORK;
+    let previousRetarget = blocks.getPreviousDifficultyRetarget();
+    if (parent && parent.id === tip.previousblockhash && parent.bits && tip.bits && !['liquid', 'liquidtestnet'].includes(network)) {
+      previousRetarget = calcBitsDifference(parent.bits, tip.bits);
+    }
+
     const adjustment = calcDifficultyAdjustment(
-      DATime, quarterEpochBlockTime, nowSeconds, blockHeight, previousRetarget,
-      config.MEMPOOL.NETWORK, latestBlock.timestamp, tipDeadline
+      tip.timestamp, blocks.getQuarterEpochBlockTime(), Math.floor(Date.now() / 1000),
+      tip.height, previousRetarget, network, tip.timestamp, this.deadlines.get(tip)
     );
-    this.countdown = { blockId: latestBlock.id, deadline: adjustment.estimatedRetargetDate };
+    this.deadlines.set(tip, adjustment.estimatedRetargetDate);
     return adjustment;
   }
 }
