@@ -88,17 +88,22 @@ without loss (for example, into BigInt using a lossless parser).
 | `blockchain.nito.private.v2.get_compact_range` | `start_height, count, expected_tip?` | Complete block records, including empty blocks, and `next_height`. |
 | `blockchain.nito.private.v2.get_nullifiers` | `nullifiers, expected_tip?` | Public active-chain inclusion status keyed by raw nullifier hex. |
 | `blockchain.nito.private.v2.get_witness` | `position_or_cmx, expected_tip?` | A real 32-level Orchard authentication path at the indexed tip. |
+| `blockchain.nito.private.v2.mempool.subscribe` | none | Current mempool revision, or `null` while unavailable. Enables change notifications on this connection. |
+| `blockchain.nito.private.v2.mempool.read` | `after?, target?, page?` | One page of the current snapshot or of changes since a revision. |
 | `blockchain.nito.private.get_pools` | none | Core `getorchardpools` result. |
 | `blockchain.nito.get_orchard_pools` | none | Alias of the same pool endpoint. |
 
-Every private v2 result includes `api_version=2`, `network`, `genesis_hash`,
+When the confirmed Orchard index is available, responses to `get_state`,
+`get_compact_range`, `get_nullifiers` and `get_witness` include
+`api_version=2`, `network`, `genesis_hash`,
 `height`, `block_hash`, `previous_block_hash`, `action_count`, `orchard_root`,
 `tree="orchard"`, `hash="sinsemilla"`, `depth=32`,
 `commitment_encoding="raw-le"`, and `available=true`. These identify one
 committed database snapshot; the root is defined even for an empty tree.
-Before initial synchronization an unavailable index produces an error, never a
-fabricated empty history. `synced` compares heights only and is not proof of
-network freshness or agreement with another node.
+In transparent-only mode, `get_state` returns `available=false`. It can also
+return `available=false` before activation if the index has yet to be initialized.
+Use `block_hash` to check the indexed tip. The `synced` flag reports height
+synchronization and can be true while the activation checkpoint is pending.
 
 Ranges require non-negative integer height and integer `count` in 1–1000.
 They return at most 2000 actions, stopping at a block boundary. If a single
@@ -110,8 +115,9 @@ beyond that it is an error. Each block contains its hash, predecessor hash,
 end-of-block root/count and ordered `actions`.
 
 Nullifier queries accept at most 4096 fixed-length values. `spent=false` means
-absent **through the response height**, not globally unspent. The mempool is
-excluded. Wallet ownership of a public nullifier remains private.
+the confirmed index has no record of that nullifier through the response height.
+A pending transaction can still spend the note. Wallets can check for pending
+spends locally by matching nullifiers from the mempool feed.
 
 A witness adds `commitment_index`, `cmx`, `auth_path` (leaf level first), and
 `spend_compatible=true`. An ambiguous cmx lookup fails; use the position.
@@ -125,8 +131,9 @@ state, check the saved height/hash against the active chain and resume or rewind
 This conservative token avoids mixing snapshots. RPC code 1 reports invalid,
 unavailable or stale private requests; code 2 reports daemon failures. Existing
 Electrum transport limits/rate accounting still apply. Errors never imply an
-empty successful page. There are no private-state subscriptions in v2; clients
-can use header subscriptions as a trigger to request state again.
+empty successful page. To follow the confirmed index, subscribe to
+`blockchain.headers.subscribe` and call `get_state` when the tip changes. To
+follow pending transactions, use the [Orchard mempool subscription](#unconfirmed-orchard-transactions).
 
 The unversioned state/range/nullifier names are transitional aliases returning
 v2 results. The old `private.get_witness` explicitly errors. The obsolete
@@ -242,6 +249,46 @@ transparent.chainValueNitoshi + orchard.chainValueNitoshi = total.chainValueNito
 This is confirmed live value, not necessarily theoretical cumulative issuance.
 Unspendable genesis value, destroyed outputs and unclaimed rewards explain
 differences. Mempool balances are separate.
+
+## Unconfirmed Orchard transactions
+
+Two optional methods under `blockchain.nito.private.v2.mempool.` expose the local
+Core mempool on the same Electrum connection. This view is shared across clients
+and kept in RAM. It becomes available once the active Orchard index and Core
+agree on the chain tip and the mempool poll is complete.
+
+* `subscribe()` returns an opaque revision string (32 lowercase hexadecimal
+  characters), or `null` while the feed is unavailable, including before Orchard
+  activation. The subscription stays active on the open connection. A notification
+  uses the same method name and carries the new revision or `null` as its only
+  parameter. When a revision arrives, call `read` to fetch the changes.
+* `read(after=null, target=null, page=0)` returns `revision`, `latest`, `tip`,
+  `sample`, `rows` and `next`. Start with null cursors for a full snapshot,
+  including transactions already present when connecting. Supply the last
+  installed revision as `after` for its immediate successor. Across pages,
+  keep `after` unchanged, pin `target` to the returned `revision`, and use the
+  returned `next` integer until null. Apply only complete revisions. Continue
+  until `revision == latest`. Reading from the current revision yields no rows.
+  `sample` counts completed, available polls in this server process, including
+  polls with unchanged membership. It is not a persistent cursor.
+* Each row is `[txid, payload]`. A null payload removes the transaction. A
+  non-null payload is standard base64 of consecutive 148-byte public actions
+  in transaction order: nullifier (32), cmx (32), ephemeral key (32), and
+  compact ciphertext (52). There are no commitment positions in this view.
+  Trial-decrypt locally and match public nullifiers to locally held notes.
+* Match the final page's `tip` to the confirmed compact index tip before
+  displaying the combined balance. A removal can represent mining, replacement
+  or eviction. Reconcile the confirmed scan first, then replace the pending
+  effects atomically. Pending outputs have no witness and are not spendable.
+* The server retains eight revisions, budgets 48 KiB per page for compact rows,
+  and caps the live encoded entries at 8 MiB. The process also uses memory for
+  metadata and retained revisions. If the live set exceeds the budget, the
+  view becomes unavailable instead of returning a partial balance. An expired
+  cursor or a server restart requires a fresh snapshot. On unavailable data or
+  an older server without these methods, wallets can still show confirmed data.
+* Large pages share an egress budget of 8192 KiB/s, adjustable with the positive
+  integer `NITO_MEMPOOL_BULK_KIB_PER_SEC`. A 96 KiB burst is allowed. Pages below
+  4 KiB, change notifications and standard Electrum traffic bypass this queue.
 
 ## Reproducible server qualification
 

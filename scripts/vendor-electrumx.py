@@ -60,7 +60,9 @@ def main():
     actual = subprocess.check_output(['git', '-C', str(args.source), 'rev-parse', sha + '^{commit}'], text=True).strip()
     if actual != sha:
         raise SystemExit('Commit does not resolve exactly')
-    archive = subprocess.check_output(['git', '-C', str(args.source), 'archive', sha])
+    # Export upstream bytes regardless of the developer's checkout settings.
+    archive = subprocess.check_output(['git', '-C', str(args.source), '-c', 'core.autocrlf=false',
+                                       '-c', 'core.eol=lf', 'archive', '--format=tar', sha])
     with tempfile.TemporaryDirectory(prefix='nito-electrumx-') as temp:
         staging = Path(temp) / 'source'
         staging.mkdir()
