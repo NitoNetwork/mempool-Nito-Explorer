@@ -87,6 +87,7 @@ export function calcDifficultyAdjustment(
   previousRetarget: number,
   network: string,
   latestBlockTimestamp: number,
+  tipDeadline?: number,
 ): DifficultyAdjustment {
   const EPOCH_BLOCK_LENGTH = 1; // Nito: per-block retarget
   const BLOCK_SECONDS_TARGET = 60; // Nito: 60-second blocks
@@ -103,12 +104,16 @@ export function calcDifficultyAdjustment(
   let difficultyChange = 0;
   let timeAvgSecs = blocksInEpoch ? diffSeconds / blocksInEpoch : BLOCK_SECONDS_TARGET;
   let adjustedTimeAvgSecs = timeAvgSecs;
+  let intervalAtTipSecs = BLOCK_SECONDS_TARGET;
 
   // for the first 504 blocks of the epoch, calculate the expected avg block interval
   // from a sliding window over the last 504 blocks
   if (quarterEpochTime && blocksInEpoch < 503) {
     const timeLastEpoch = DATime - quarterEpochTime;
     const adjustedTimeLastEpoch = timeLastEpoch * (1 + (previousRetarget / 100));
+    if (adjustedTimeLastEpoch > 0) {
+      intervalAtTipSecs = adjustedTimeLastEpoch / 503;
+    }
     const adjustedTimeSpan = diffSeconds + adjustedTimeLastEpoch;
     adjustedTimeAvgSecs = adjustedTimeSpan / 503;
     difficultyChange = (BLOCK_SECONDS_TARGET / (adjustedTimeSpan / 504) - 1) * 100;
@@ -141,8 +146,9 @@ export function calcDifficultyAdjustment(
 
   const timeAvg = Math.floor(timeAvgSecs * 1000);
   const adjustedTimeAvg = Math.floor(adjustedTimeAvgSecs * 1000);
-  const remainingTime = remainingBlocks * adjustedTimeAvg;
-  const estimatedRetargetDate = remainingTime + nowSeconds * 1000;
+  // Nito retargets at the next block. Only completed intervals set its deadline.
+  const estimatedRetargetDate = tipDeadline ?? (latestBlockTimestamp * 1000 + Math.floor(intervalAtTipSecs * 1000));
+  const remainingTime = Math.max(0, estimatedRetargetDate - nowSeconds * 1000);
 
   return {
     progressPercent,
@@ -161,6 +167,8 @@ export function calcDifficultyAdjustment(
 }
 
 class DifficultyAdjustmentApi {
+  private countdown?: { blockId: string; deadline: number };
+
   public getDifficultyAdjustment(): IDifficultyAdjustment | null {
     const DATime = blocks.getLastDifficultyAdjustmentTime();
     const previousRetarget = blocks.getPreviousDifficultyRetarget();
@@ -173,10 +181,14 @@ class DifficultyAdjustmentApi {
     const nowSeconds = Math.floor(new Date().getTime() / 1000);
     const quarterEpochBlockTime = blocks.getQuarterEpochBlockTime();
 
-    return calcDifficultyAdjustment(
+    // History can be refreshed while the next block is still being indexed.
+    const tipDeadline = this.countdown?.blockId === latestBlock.id ? this.countdown.deadline : undefined;
+    const adjustment = calcDifficultyAdjustment(
       DATime, quarterEpochBlockTime, nowSeconds, blockHeight, previousRetarget,
-      config.MEMPOOL.NETWORK, latestBlock.timestamp
+      config.MEMPOOL.NETWORK, latestBlock.timestamp, tipDeadline
     );
+    this.countdown = { blockId: latestBlock.id, deadline: adjustment.estimatedRetargetDate };
+    return adjustment;
   }
 }
 

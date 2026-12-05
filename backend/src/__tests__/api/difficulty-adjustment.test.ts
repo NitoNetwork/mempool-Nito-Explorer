@@ -1,4 +1,6 @@
-import {
+import blocks from '../../api/blocks';
+import type { BlockExtended } from '../../mempool.interfaces';
+import difficultyAdjustment, {
   calcBitsDifference,
   calcDifficultyAdjustment,
   DifficultyAdjustment,
@@ -63,9 +65,9 @@ describe('Mempool Difficulty Adjustment', () => {
         {
           progressPercent: 0,
           difficultyChange: 0,
-          estimatedRetargetDate: 5060000,
+          estimatedRetargetDate: 3860000,
           remainingBlocks: 1,
-          remainingTime: 60000,
+          remainingTime: 0,
           previousRetarget: 0,
           previousTime: 4940,
           nextRetargetHeight: 104,
@@ -82,6 +84,48 @@ describe('Mempool Difficulty Adjustment', () => {
       // previousRetarget is passed through untouched
       expect(result.previousRetarget).toStrictEqual(vector[0][4]);
       expect(result).toStrictEqual(vector[1]);
+    }
+  });
+
+  test('keeps the next-block deadline across refreshes and renews it for the next block', () => {
+    const tip = 50_000;
+    const at = (now: number, blockTime = tip, height = 1000) =>
+      calcDifficultyAdjustment(blockTime, blockTime - 503 * 60, now, height, 20, 'mainnet', blockTime);
+
+    // At this tip the completed intervals imply 60s * 1.2 = 72s.
+    for (const elapsed of [0, 6, 13, 71, 72, 90]) {
+      const estimate = at(tip + elapsed);
+      expect(estimate.estimatedRetargetDate).toBe((tip + 72) * 1000);
+      expect(estimate.remainingTime).toBe(Math.max(0, 72 - elapsed) * 1000);
+    }
+
+    const next = at(tip + 90, tip + 90, 1001);
+    expect(next.nextRetargetHeight).toBe(1002);
+    expect(next.estimatedRetargetDate).toBe((tip + 90 + 72) * 1000);
+    expect(next.remainingTime).toBe(72_000);
+  });
+
+  test('keeps the published deadline during indexing and renews it for a replacement tip', () => {
+    const tip = 50_000;
+    let block = { id: 'original', height: 1000, timestamp: tip } as BlockExtended;
+    jest.useFakeTimers({ now: tip * 1000 });
+    try {
+      jest.spyOn(blocks, 'getBlocks').mockImplementation(() => [block]);
+      jest.spyOn(blocks, 'getCurrentBlockHeight').mockReturnValue(block.height);
+      jest.spyOn(blocks, 'getLastDifficultyAdjustmentTime').mockImplementation(() => block.timestamp);
+      jest.spyOn(blocks, 'getPreviousDifficultyRetarget').mockReturnValue(0);
+      const history = jest.spyOn(blocks, 'getQuarterEpochBlockTime').mockReturnValue(null);
+
+      expect(difficultyAdjustment.getDifficultyAdjustment()?.remainingTime).toBe(60_000);
+      jest.setSystemTime((tip + 6) * 1000);
+      history.mockReturnValue(tip + 6 - 503 * 90);
+      expect(difficultyAdjustment.getDifficultyAdjustment()?.remainingTime).toBe(54_000);
+
+      block = { ...block, id: 'replacement', timestamp: tip + 6 };
+      expect(difficultyAdjustment.getDifficultyAdjustment()?.remainingTime).toBe(90_000);
+    } finally {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
     }
   });
 

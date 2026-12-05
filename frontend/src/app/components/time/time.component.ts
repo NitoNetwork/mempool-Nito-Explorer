@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, Input, ChangeDetectorRef, OnChanges } from '@angular/core';
 import { StateService } from '@app/services/state.service';
-import { TimeService } from '@app/services/time.service';
+import { TimeKind, TimeService } from '@app/services/time.service';
 
 @Component({
   selector: 'app-time',
@@ -15,7 +15,7 @@ export class TimeComponent implements OnInit, OnChanges, OnDestroy {
 
   @Input() time: number;
   @Input() dateString: string;
-  @Input() kind: 'plain' | 'since' | 'until' | 'span' | 'before' | 'within' = 'plain';
+  @Input() kind: TimeKind = 'plain';
   @Input() fastRender = false;
   @Input() fixedRender = false;
   @Input() showTooltip = false;

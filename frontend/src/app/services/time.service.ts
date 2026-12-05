@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { dates } from '@app/shared/i18n/dates';
 
+export type TimeKind = 'plain' | 'since' | 'until' | 'countdown' | 'span' | 'before' | 'within';
+
 const intervals = {
   year: 31536000,
   month: 2592000,
@@ -31,7 +33,7 @@ export class TimeService {
 
   calculate(
     time: number,
-    kind: 'plain' | 'since' | 'until' | 'span' | 'before' | 'within',
+    kind: TimeKind,
     relative: boolean = false,
     precision: number = 0,
     minUnit: 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute' | 'second' = 'second',
@@ -53,6 +55,7 @@ export class TimeService {
         seconds = Math.floor((+new Date() - +new Date(dateString || time * 1000)) / 1000);
         tooltip = this.datePipe.transform(new Date(dateString || time * 1000), 'yyyy-MM-dd HH:mm') || '';
         break;
+      case 'countdown':
       case 'until':
       case 'within':
         seconds = (+new Date(time) - +new Date()) / 1000;
@@ -65,6 +68,14 @@ export class TimeService {
 
     if (!showTooltip || relative) {
       tooltip = '';
+    }
+
+    if (kind === 'countdown') {
+      kind = 'until';
+      seconds = Math.max(0, Math.ceil(seconds));
+      if (seconds < 60) {
+        return { tooltip, text: this.formatTime(kind, 'second', seconds) };
+      }
     }
 
     if (seconds < 1 && kind === 'span') {
