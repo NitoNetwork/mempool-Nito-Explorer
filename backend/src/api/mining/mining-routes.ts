@@ -12,6 +12,7 @@ import AccelerationRepository from '../../repositories/AccelerationRepository';
 import accelerationApi from '../services/acceleration';
 import { handleError } from '../../utils/api';
 import miningResponseCache, { miningHistoryPolicy, MINING_CACHE_POLICY } from './mining-response-cache';
+import { Common } from '../common';
 
 interface PoolsStatsSnapshot {
   stats: Awaited<ReturnType<typeof mining.$getPoolsStats>>;
@@ -117,7 +118,7 @@ class MiningRoutes {
   private async $loadPoolsStats(interval: string): Promise<PoolsStatsSnapshot> {
     const [stats, blockCount] = await Promise.all([
       mining.$getPoolsStats(interval),
-      BlocksRepository.$blockCount(null, '4w'),
+      mining.$getFourWeekBlockCount(),
     ]);
     return { stats, blockCount };
   }
@@ -127,7 +128,7 @@ class MiningRoutes {
     const [hashrates, difficulty, blockCount] = await Promise.all([
       HashratesRepository.$getNetworkDailyHashrate(interval),
       DifficultyAdjustmentsRepository.$getAdjustments(interval, false),
-      BlocksRepository.$blockCount(null, '4w'),
+      mining.$getFourWeekBlockCount(),
     ]);
     return { hashrates, difficulty, blockCount };
   }
@@ -240,10 +241,15 @@ class MiningRoutes {
 
   private async $getPools(req: Request, res: Response) {
     try {
+      const interval = req.params.interval === '4w' ? 'all' : req.params.interval;
+      if (!Common.getSqlInterval(interval)) {
+        handleError(req, res, 400, 'Unsupported mining statistics interval');
+        return;
+      }
       const { stats, blockCount } = await miningResponseCache.get(
-        `pools:${req.params.interval}`,
-        miningHistoryPolicy(req.params.interval),
-        () => this.$loadPoolsStats(req.params.interval),
+        `pools:${interval}`,
+        miningHistoryPolicy(interval),
+        () => this.$loadPoolsStats(interval),
       );
       res.header('Pragma', 'public');
       res.header('Cache-control', 'public');
@@ -264,7 +270,7 @@ class MiningRoutes {
         async () => {
           const [hashrates, blockCount] = await Promise.all([
             HashratesRepository.$getPoolsWeeklyHashrate(req.params.interval),
-            BlocksRepository.$blockCount(null, '4w'),
+            mining.$getFourWeekBlockCount(),
           ]);
           return { hashrates, blockCount };
         },
@@ -286,7 +292,7 @@ class MiningRoutes {
       /** @asyncUnsafe */ async () => {
         const [hashrates, blockCount] = await Promise.all([
           HashratesRepository.$getPoolWeeklyHashrate(slug),
-          knownBlockCount ?? BlocksRepository.$blockCount(null, '4w'),
+          knownBlockCount ?? mining.$getFourWeekBlockCount(),
         ]);
         return { hashrates, blockCount };
       },
@@ -343,7 +349,7 @@ class MiningRoutes {
         async () => {
           const [blockFees, blockCount] = await Promise.all([
             mining.$getHistoricalBlockFees(req.params.interval),
-            BlocksRepository.$blockCount(null, '4w'),
+            mining.$getFourWeekBlockCount(),
           ]);
           return { blockFees, blockCount };
         },
@@ -384,7 +390,7 @@ class MiningRoutes {
         async () => {
           const [blockRewards, blockCount] = await Promise.all([
             mining.$getHistoricalBlockRewards(req.params.interval),
-            BlocksRepository.$blockCount(null, '4w'),
+            mining.$getFourWeekBlockCount(),
           ]);
           return { blockRewards, blockCount };
         },
@@ -407,7 +413,7 @@ class MiningRoutes {
         async () => {
           const [blockFeeRates, blockCount] = await Promise.all([
             mining.$getHistoricalBlockFeeRates(req.params.interval),
-            BlocksRepository.$blockCount(null, '4w'),
+            mining.$getFourWeekBlockCount(),
           ]);
           return { blockFeeRates, blockCount };
         },
@@ -431,7 +437,7 @@ class MiningRoutes {
           const [blockSizes, blockWeights, blockCount] = await Promise.all([
             mining.$getHistoricalBlockSizes(req.params.interval),
             mining.$getHistoricalBlockWeights(req.params.interval),
-            BlocksRepository.$blockCount(null, '4w'),
+            mining.$getFourWeekBlockCount(),
           ]);
           return { blockSizes, blockWeights, blockCount };
         },

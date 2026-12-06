@@ -5,6 +5,16 @@ import DB from '../database';
 import logger from '../logger';
 import { PoolInfo, PoolTag } from '../mempool.interfaces';
 
+interface PoolActivity extends PoolInfo {
+  emptyBlocks: number;
+  blockCount24h: number;
+  blockCount3d: number;
+  blockCount1w: number;
+  totalReward: string;
+}
+
+type UnattributedActivity = Pick<PoolActivity, 'blockCount' | 'blockCount24h' | 'blockCount3d' | 'blockCount1w'> & { poolId: null };
+
 class PoolsRepository {
   /**
    * Get all pools tagging info
@@ -29,39 +39,53 @@ class PoolsRepository {
   }
 
   /**
-   * Get basic pool info and block count
-   * @asyncSafe
+   * Read the canonical blocks in the time window once, including unattributed blocks in network totals.
+   * @asyncUnsafe
    */
-  public async $getPoolsInfo(interval: string | null = null): Promise<PoolInfo[]> {
-    interval = Common.getSqlInterval(interval);
-
-    let query = `
-      SELECT
-        CAST(COUNT(blocks.height) AS DOUBLE) As blockCount,
-          pool_id AS poolId,
-          pools.name AS name,
-          pools.link AS link,
-          slug,
+  public async $getPoolActivity(interval: string) {
+    const period = Common.getSqlInterval(interval);
+    if (!period) {
+      throw new Error('Unsupported mining statistics interval');
+    }
+    const query = `
+      SELECT pools.id AS poolId, pools.name, pools.link, pools.slug, pools.unique_id AS poolUniqueId,
+        activity.blockCount, activity.emptyBlocks, activity.blockCount24h, activity.blockCount3d, activity.blockCount1w,
+        activity.totalReward, activity.avgMatchRate, activity.avgFeeDelta, activity.lastBlockHeight
+      FROM (
+        SELECT blocks.pool_id AS poolId,
+          CAST(COUNT(*) AS DOUBLE) AS blockCount,
+          CAST(COUNT(CASE WHEN blocks.tx_count = 1 THEN 1 END) AS DOUBLE) AS emptyBlocks,
+          CAST(COUNT(CASE WHEN blocks.blockTimestamp >= NOW() - INTERVAL 1 DAY THEN 1 END) AS DOUBLE) AS blockCount24h,
+          CAST(COUNT(CASE WHEN blocks.blockTimestamp >= NOW() - INTERVAL 3 DAY THEN 1 END) AS DOUBLE) AS blockCount3d,
+          CAST(COUNT(CASE WHEN blocks.blockTimestamp >= NOW() - INTERVAL 1 WEEK THEN 1 END) AS DOUBLE) AS blockCount1w,
+          SUM(blocks.reward) AS totalReward,
           AVG(blocks_audits.match_rate) AS avgMatchRate,
           CAST(AVG((CAST(blocks.fees as DECIMAL(65,0)) - CAST(blocks_audits.expected_fees as DECIMAL(65,0))) / NULLIF(blocks_audits.expected_fees, 0)) AS DOUBLE) AS avgFeeDelta,
-          unique_id as poolUniqueId,
-          MAX(blocks.height) as lastBlockHeight
-      FROM blocks
-      JOIN pools on pools.id = pool_id
-      LEFT JOIN blocks_audits ON blocks_audits.height = blocks.height
-      WHERE blocks.stale = 0
-    `;
-
-    if (interval) {
-      query += ` AND blocks.blockTimestamp BETWEEN DATE_SUB(NOW(), INTERVAL ${interval}) AND NOW()`;
-    }
-
-    query += ` GROUP BY pool_id
-      ORDER BY COUNT(blocks.height) DESC, pool_id`;
+          MAX(blocks.height) AS lastBlockHeight
+        FROM blocks
+        LEFT JOIN blocks_audits ON blocks_audits.hash = blocks.hash
+        WHERE blocks.stale = 0 AND blocks.blockTimestamp BETWEEN NOW() - INTERVAL ${period} AND NOW()
+        GROUP BY blocks.pool_id
+      ) AS activity
+      LEFT JOIN pools ON pools.id = activity.poolId
+      ORDER BY activity.blockCount DESC, activity.poolId`;
 
     try {
       const [rows] = await DB.query(query);
-      return <PoolInfo[]>rows;
+      const pools: PoolActivity[] = [];
+      const byId = new Map<number, PoolActivity>();
+      const totals = { blockCount: 0, blockCount24h: 0, blockCount3d: 0, blockCount1w: 0 };
+      for (const row of rows as (PoolActivity | UnattributedActivity)[]) {
+        totals.blockCount += row.blockCount;
+        totals.blockCount24h += row.blockCount24h;
+        totals.blockCount3d += row.blockCount3d;
+        totals.blockCount1w += row.blockCount1w;
+        if (row.poolId !== null) {
+          pools.push(row);
+          byId.set(row.poolId, row);
+        }
+      }
+      return { pools, byId, totals };
     } catch (e) {
       logger.err(`Cannot generate pools stats. Reason: ` + (e instanceof Error ? e.message : e));
       throw e;
@@ -73,11 +97,12 @@ class PoolsRepository {
    * @asyncSafe
    */
   public async $getPoolsInfoBetween(from: number, to: number): Promise<PoolInfo[]> {
-    const query = `SELECT CAST(COUNT(height) AS DOUBLE) as blockCount, pools.id as poolId, pools.name as poolName
-      FROM pools
-      LEFT JOIN blocks on pools.id = blocks.pool_id AND blocks.blockTimestamp BETWEEN FROM_UNIXTIME(?) AND FROM_UNIXTIME(?)
-      WHERE blocks.stale = 0
-      GROUP BY pools.id`;
+    const query = `SELECT activity.blockCount, pools.id AS poolId, pools.name AS poolName
+      FROM (
+        SELECT pool_id, CAST(COUNT(*) AS DOUBLE) AS blockCount FROM blocks
+        WHERE stale = 0 AND blockTimestamp BETWEEN FROM_UNIXTIME(?) AND FROM_UNIXTIME(?)
+        GROUP BY pool_id
+      ) AS activity JOIN pools ON pools.id = activity.pool_id`;
 
     try {
       const [rows] = await DB.query(query, [from, to]);

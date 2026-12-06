@@ -32,6 +32,14 @@ describe('shared mining response cache', () => {
     expect(await cache.get('pools', policy, refresh)).toEqual({ snapshot: 'new' });
   });
 
+  test('pool pages share a nested query even when pending pages exceed the entry limit', async () => {
+    const cache = new MiningResponseCache(1);
+    const read = jest.fn(async () => 37);
+    const page = () => cache.get('pool-activity:all', policy, read, true);
+    await expect(Promise.all([cache.get('pool:a', policy, page), cache.get('pool:b', policy, page)])).resolves.toEqual([37, 37]);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
   test('a hard reorg fence clears stale data and blocks prewarm until recovery', async () => {
     const cache = new MiningResponseCache();
     await cache.get('hashrate', policy, async () => ({ tip: 'old', amount: '9007199254740993' }));
@@ -101,11 +109,17 @@ describe('shared mining response cache', () => {
     await Promise.resolve();
 
     cache.observeTip('tip-b');
-    const loadB = cache.get('moving', MINING_CACHE_POLICY.liveAggregate, async () => ({ tip: 'tip-b' }));
+    const next = jest.fn(async () => ({ tip: 'tip-b' }));
+    const loadB = cache.get('moving', MINING_CACHE_POLICY.liveAggregate, next);
+    const secondVisitor = cache.get('moving', MINING_CACHE_POLICY.liveAggregate, next, true);
+    await Promise.resolve();
+    expect(next).not.toHaveBeenCalled();
     finishA({ tip: 'tip-a' });
 
     await expect(loadA).rejects.toThrow('tip changed');
     await expect(loadB).resolves.toEqual({ tip: 'tip-b' });
+    await expect(secondVisitor).resolves.toEqual({ tip: 'tip-b' });
+    expect(next).toHaveBeenCalledTimes(1);
     await expect(cache.get('moving', MINING_CACHE_POLICY.liveAggregate,
       async () => ({ tip: 'unexpected' }))).resolves.toEqual({ tip: 'tip-b' });
   });

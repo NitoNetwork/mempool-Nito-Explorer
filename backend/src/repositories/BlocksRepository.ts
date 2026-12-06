@@ -378,39 +378,6 @@ class BlocksRepository {
   }
 
   /**
-   * Get empty blocks for one or all pools
-   * @asyncSafe
-   */
-  public async $countEmptyBlocks(poolId: number | null, interval: string | null = null): Promise<any> {
-    interval = Common.getSqlInterval(interval);
-
-    const params: any[] = [];
-    let query = `SELECT CAST(count(height) AS DOUBLE) as count, pools.id as poolId
-      FROM blocks
-      JOIN pools on pools.id = blocks.pool_id
-      WHERE tx_count = 1 AND stale = 0`;
-
-    if (poolId) {
-      query += ` AND pool_id = ?`;
-      params.push(poolId);
-    }
-
-    if (interval) {
-      query += ` AND blockTimestamp BETWEEN DATE_SUB(NOW(), INTERVAL ${interval}) AND NOW()`;
-    }
-
-    query += ` GROUP by pools.id`;
-
-    try {
-      const [rows] = await DB.query(query, params);
-      return rows;
-    } catch (e) {
-      logger.err('Cannot count empty blocks. Reason: ' + (e instanceof Error ? e.message : e));
-      throw e;
-    }
-  }
-
-  /**
    * Return most recent block height
    * @asyncSafe
    */
@@ -452,21 +419,6 @@ class BlocksRepository {
       logger.err(`Cannot count blocks for this pool (using offset). Reason: ` + (e instanceof Error ? e.message : e));
       throw e;
     }
-  }
-
-  /** @asyncUnsafe */
-  public async $getPoolBlockCounts(poolId: number) {
-    const [rows] = await DB.query(`
-      SELECT CAST(COUNT(*) AS DOUBLE) AS totalBlock,
-             CAST(COUNT(CASE WHEN pool_id = ? THEN 1 END) AS DOUBLE) AS blockCount,
-             CAST(COUNT(CASE WHEN blockTimestamp >= NOW() - INTERVAL 1 DAY THEN 1 END) AS DOUBLE) AS totalBlock24h,
-             CAST(COUNT(CASE WHEN blockTimestamp >= NOW() - INTERVAL 1 DAY AND pool_id = ? THEN 1 END) AS DOUBLE) AS blockCount24h,
-             CAST(COUNT(CASE WHEN blockTimestamp >= NOW() - INTERVAL 1 WEEK THEN 1 END) AS DOUBLE) AS totalBlock1w,
-             CAST(COUNT(CASE WHEN blockTimestamp >= NOW() - INTERVAL 1 WEEK AND pool_id = ? THEN 1 END) AS DOUBLE) AS blockCount1w
-      FROM blocks
-      WHERE stale = 0 AND blockTimestamp BETWEEN NOW() - INTERVAL 4 WEEK AND NOW()
-    `, [poolId, poolId, poolId]);
-    return rows[0];
   }
 
   /**
@@ -528,9 +480,9 @@ class BlocksRepository {
     const params: any[] = [];
     const query = `
       SELECT AVG(blocks_audits.match_rate) AS avg_match_rate
-      FROM blocks
-      JOIN blocks_audits ON blocks.height = blocks_audits.height
-      WHERE blocks.pool_id = ? AND stale = 0
+      FROM blocks_audits
+      JOIN blocks ON blocks.hash = blocks_audits.hash
+      WHERE blocks.pool_id = ? AND blocks.stale = 0
     `;
     params.push(poolId);
 
@@ -542,39 +494,6 @@ class BlocksRepository {
       return Math.round(rows[0].avg_match_rate * 100) / 100;
     } catch (e) {
       logger.err(`Cannot get average block health for pool id ${poolId}. Reason: ` + (e instanceof Error ? e.message : e));
-      throw e;
-    }
-  }
-
-  /**
-   * Get average block health for all blocks for a single pool
-   * @asyncSafe
-   */
-  public async $getTotalRewardForPoolId(poolId: number, interval: string | null = null): Promise<string> {
-    /** @asyncUnsafe */
-    await this.$reconstructAmounts();
-    interval = Common.getSqlInterval(interval);
-
-    const params: any[] = [];
-    let query = `
-      SELECT sum(reward) as total_reward
-      FROM blocks
-      WHERE blocks.pool_id = ? AND stale = 0
-    `;
-    params.push(poolId);
-
-    if (interval) {
-      query += ` AND blockTimestamp BETWEEN DATE_SUB(NOW(), INTERVAL ${interval}) AND NOW()`;
-    }
-
-    try {
-      const [rows] = await DB.query(query, params);
-      if (!rows[0] || rows[0].total_reward == null) {
-        return '0';
-      }
-      return amount(rows[0].total_reward);
-    } catch (e) {
-      logger.err(`Cannot get total reward for pool id ${poolId}. Reason: ` + (e instanceof Error ? e.message : e));
       throw e;
     }
   }

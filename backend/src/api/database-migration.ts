@@ -9,7 +9,7 @@ import { exactMoneyColumnMigrations, legacyStatisticsMoneyMigrations } from './n
 import { parseDatabaseJsonArray } from '../utils/database-json';
 
 class DatabaseMigration {
-  private static currentVersion = 113;
+  private static currentVersion = 114;
   private queryTimeout = 3600_000;
   private statisticsAddedIndexed = false;
   private uniqueLogs: string[] = [];
@@ -1282,6 +1282,16 @@ class DatabaseMigration {
         await this.$executeQuery('ALTER TABLE blocks ADD COLUMN IF NOT EXISTS fee_rate_sample JSON NULL');
       }
       await this.updateToSchemaVersion(113);
+    }
+
+    if (databaseSchemaVersion < 114) {
+      if (isBitcoin) {
+        await this.$executeQuery(`ALTER TABLE blocks
+          ADD INDEX IF NOT EXISTS blocks_mining_time (stale, blockTimestamp, pool_id, height, tx_count, fees, reward),
+          ADD INDEX IF NOT EXISTS blocks_mining_height (stale, height, reward, fees, tx_count),
+          ALGORITHM=INPLACE, LOCK=NONE`);
+      }
+      await this.updateToSchemaVersion(114);
     }
   }
 

@@ -1,5 +1,6 @@
 import PoolsRepository from '../repositories/PoolsRepository';
-import { setupTestDatabase, waitForDatabase, cleanupTestData, insertTestPool } from './test-helpers';
+import DB from '../database';
+import { setupTestDatabase, waitForDatabase, cleanupTestData, insertTestBlock, insertTestPool } from './test-helpers';
 
 describe('PoolsRepository Integration Tests', () => {
   beforeAll(async () => {
@@ -13,6 +14,31 @@ describe('PoolsRepository Integration Tests', () => {
 
   afterAll(async () => {
     await cleanupTestData();
+  });
+
+  test('counts canonical blocks once per payout identity and preserves network totals and exact rewards', async () => {
+    const first = await insertTestPool({ name: 'Shared label', slug: 'first' });
+    const second = await insertTestPool({ name: 'Shared label', slug: 'second' });
+    const inactive = await insertTestPool({ name: 'Older pool', slug: 'older' });
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000 - 3_600_000);
+    await insertTestBlock({ height: 10, hash: 'canonical', poolId: first, tx_count: 1, blockTimestamp: daysAgo(0) });
+    await insertTestBlock({ height: 10, hash: 'orphan', poolId: first, tx_count: 1, blockTimestamp: daysAgo(0) });
+    await insertTestBlock({ height: 9, hash: 'two-days', poolId: first, blockTimestamp: daysAgo(2) });
+    await insertTestBlock({ height: 8, hash: 'six-days', poolId: second, blockTimestamp: daysAgo(6) });
+    await insertTestBlock({ height: 7, hash: 'old', poolId: inactive, blockTimestamp: daysAgo(35) });
+    await insertTestBlock({ height: 11, hash: 'unattributed', poolId: null, blockTimestamp: daysAgo(0) });
+    await DB.query("UPDATE blocks SET stale = 1 WHERE hash = 'orphan'");
+    await DB.query("UPDATE blocks SET reward = 9007199254740993 WHERE hash = 'canonical'");
+    await DB.query(`INSERT INTO blocks_audits (height, hash, time, missing_txs, added_txs, match_rate)
+      VALUES (10, 'canonical', NOW(), '[]', '[]', 88), (10, 'orphan', NOW(), '[]', '[]', 11)`);
+
+    const activity = await PoolsRepository.$getPoolActivity('all');
+    expect(activity.pools.map(pool => pool.poolId)).toEqual([first, second]);
+    expect(activity.byId.get(first)).toMatchObject({
+      blockCount: 2, emptyBlocks: 1, blockCount24h: 1, blockCount3d: 2, blockCount1w: 2,
+      totalReward: '9007199254740993', avgMatchRate: 88,
+    });
+    expect(activity.totals).toEqual({ blockCount: 4, blockCount24h: 2, blockCount3d: 3, blockCount1w: 4 });
   });
 
   test('should insert and retrieve a pool', async () => {

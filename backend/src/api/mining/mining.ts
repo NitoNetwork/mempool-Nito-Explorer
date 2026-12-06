@@ -1,5 +1,5 @@
-import { coinToNitoshi } from '../nito-values';
-import { BlockPrice, PoolInfo, PoolStats, RewardStats } from '../../mempool.interfaces';
+import { amount, coinToNitoshi } from '../nito-values';
+import { BlockPrice, PoolStats, RewardStats } from '../../mempool.interfaces';
 import BlocksRepository from '../../repositories/BlocksRepository';
 import PoolsRepository from '../../repositories/PoolsRepository';
 import HashratesRepository from '../../repositories/HashratesRepository';
@@ -16,6 +16,7 @@ import bitcoinApi from '../bitcoin/bitcoin-api-factory';
 import { IEsploraApi } from '../bitcoin/esplora-api.interface';
 import database from '../../database';
 import { poolDisplayNames } from './pool-display-names';
+import miningResponseCache, { miningHistoryPolicy } from './mining-response-cache';
 
 interface DifficultyBlock {
   timestamp: number,
@@ -110,7 +111,25 @@ class Mining {
   }
 
   /**
+   * Rankings, network totals and individual pool pages share the same completed SQL snapshot.
+   * @asyncUnsafe
+   */
+  public $getPoolActivity(interval: string) {
+    const window = interval === '4w' ? 'all' : interval;
+    return miningResponseCache.get(`pool-activity:${window}`, miningHistoryPolicy(window), /** @asyncUnsafe */ async () => {
+      await BlocksRepository.$reconstructAmounts();
+      return PoolsRepository.$getPoolActivity(window);
+    }, true);
+  }
+
+  /** @asyncUnsafe */
+  public async $getFourWeekBlockCount(): Promise<number> {
+    return (await this.$getPoolActivity('all')).totals.blockCount;
+  }
+
+  /**
    * Generate high level overview of the pool ranks and general stats
+   * @asyncUnsafe
    */
   public async $getPoolsStats(interval: string | null) {
     interval = interval || '4w';
@@ -122,11 +141,9 @@ class Mining {
       lastEstimatedHashrate1w?: number;
     } = { pools: [], blockCount: 0 };
 
-    const rawPoolsInfo: PoolInfo[] = await PoolsRepository.$getPoolsInfo(interval);
-    const emptyBlocks: any[] = await BlocksRepository.$countEmptyBlocks(null, interval);
-
+    const [activity, network] = await Promise.all([this.$getPoolActivity(interval), this.$getPoolActivity('all')]);
+    const rawPoolsInfo = activity.pools;
     const displayNames = poolDisplayNames(rawPoolsInfo);
-    const emptyBlocksByPool = new Map(emptyBlocks.map(row => [row.poolId, Number(row.count)]));
 
     const poolsStats: PoolStats[] = [];
     let rank = 1;
@@ -140,7 +157,7 @@ class Mining {
         link: poolInfo.link,
         blockCount: poolInfo.blockCount,
         rank: rank++,
-        emptyBlocks: emptyBlocksByPool.get(poolInfo.poolId) ?? 0,
+        emptyBlocks: poolInfo.emptyBlocks,
         slug: poolInfo.slug,
         avgMatchRate: poolInfo.avgMatchRate !== null ? Math.round(100 * poolInfo.avgMatchRate) / 100 : null,
         avgFeeDelta: poolInfo.avgFeeDelta,
@@ -151,17 +168,13 @@ class Mining {
 
     poolsStatistics['pools'] = poolsStats;
 
-    const blockCount: number = await BlocksRepository.$blockCount(null, interval);
-    poolsStatistics['blockCount'] = blockCount;
-
-    const totalBlock24h: number = await BlocksRepository.$blockCount(null, '24h');
-    const totalBlock3d: number = await BlocksRepository.$blockCount(null, '3d');
-    const totalBlock1w: number = await BlocksRepository.$blockCount(null, '1w');
+    poolsStatistics.blockCount = activity.totals.blockCount;
+    const { blockCount24h, blockCount3d, blockCount1w } = network.totals;
 
     try {
-      poolsStatistics['lastEstimatedHashrate'] = await bitcoinClient.getNetworkHashPs(totalBlock24h);
-      poolsStatistics['lastEstimatedHashrate3d'] = await bitcoinClient.getNetworkHashPs(totalBlock3d);
-      poolsStatistics['lastEstimatedHashrate1w'] = await bitcoinClient.getNetworkHashPs(totalBlock1w);
+      poolsStatistics['lastEstimatedHashrate'] = await bitcoinClient.getNetworkHashPs(blockCount24h);
+      poolsStatistics['lastEstimatedHashrate3d'] = await bitcoinClient.getNetworkHashPs(blockCount3d);
+      poolsStatistics['lastEstimatedHashrate1w'] = await bitcoinClient.getNetworkHashPs(blockCount1w);
     } catch (e) {
       poolsStatistics['lastEstimatedHashrate'] = 0;
       logger.debug('Bitcoin Core is not available, using zeroed value for current hashrate', logger.tags.mining);
@@ -180,12 +193,13 @@ class Mining {
       throw new Error('This mining pool does not exist');
     }
 
-    const [counts, avgHealth, totalReward] = await Promise.all([
-      BlocksRepository.$getPoolBlockCounts(pool.id),
+    const [activity, avgHealth] = await Promise.all([
+      this.$getPoolActivity('all'),
       BlocksRepository.$getAvgBlockHealthPerPoolId(pool.id),
-      BlocksRepository.$getTotalRewardForPoolId(pool.id, '4w'),
     ]);
-    const { blockCount, totalBlock, blockCount24h, totalBlock24h, blockCount1w, totalBlock1w } = counts;
+    const counts = activity.byId.get(pool.id);
+    const { blockCount = 0, blockCount24h = 0, blockCount1w = 0, totalReward = '0' } = counts ?? {};
+    const { blockCount: totalBlock, blockCount24h: totalBlock24h, blockCount1w: totalBlock1w } = activity.totals;
 
     let currentEstimatedHashrate = 0;
     try {
@@ -209,7 +223,7 @@ class Mining {
       estimatedHashrate: currentEstimatedHashrate * (blockCount24h / totalBlock24h),
       reportedHashrate: null,
       avgBlockHealth: avgHealth,
-      totalReward: totalReward,
+      totalReward: amount(totalReward),
     };
   }
 

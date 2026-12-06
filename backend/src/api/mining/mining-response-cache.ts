@@ -47,7 +47,7 @@ export class MiningResponseCache {
     private now: () => number = systemClock,
   ) {}
 
-  public async get<T>(key: string, policy: MiningCachePolicy, load: () => Promise<T>): Promise<T> {
+  public async get<T>(key: string, policy: MiningCachePolicy, load: () => Promise<T>, waitForFresh = false): Promise<T> {
     if (!this.enabled) {
       throw new Error('Mining snapshots are unavailable; retry');
     }
@@ -59,18 +59,13 @@ export class MiningResponseCache {
       return entry.value;
     }
 
-    if (entry && entry.staleUntil > now) {
+    if (!waitForFresh && entry && entry.staleUntil > now) {
       this.touch(key, entry);
       this.staleHits++;
       this.refresh(key, policy, load).catch(() => undefined);
       return entry.value;
     }
 
-    const pending = this.pending.get(key) as Promise<T> | undefined;
-    if (pending) {
-      this.coalesced++;
-      return pending;
-    }
     return this.refresh(key, policy, load);
   }
 
@@ -116,14 +111,6 @@ export class MiningResponseCache {
           entry.freshUntil = Math.min(entry.freshUntil, now);
         }
       }
-      // Detach work started for the previous tip. It may finish, but it cannot
-      // publish and must not coalesce the new tip's refresh.
-      for (const [key, epoch] of this.pendingTipEpoch) {
-        if (epoch !== this.tipEpoch) {
-          this.pending.delete(key);
-          this.pendingTipEpoch.delete(key);
-        }
-      }
     }
     return changed;
   }
@@ -132,6 +119,18 @@ export class MiningResponseCache {
     const existing = this.pending.get(key) as Promise<T> | undefined;
     if (existing) {
       this.coalesced++;
+      const startedAtTip = this.pendingTipEpoch.get(key);
+      if (startedAtTip !== undefined && startedAtTip !== this.tipEpoch) {
+        // SQL for the old tip is still running. Join the newest refresh after it settles.
+        const generation = this.generation;
+        const retry = () => {
+          if (generation !== this.generation) {
+            throw new Error('Mining snapshot changed; retry');
+          }
+          return this.get(key, policy, load, true);
+        };
+        return existing.then(retry, retry);
+      }
       return existing;
     }
 
@@ -156,11 +155,11 @@ export class MiningResponseCache {
         this.pendingTipEpoch.delete(key);
       }
     });
-    if (this.pending.size < this.maxEntries) {
-      this.pending.set(key, work);
-      if (policy.tipSensitive === true) {
-        this.pendingTipEpoch.set(key, tipEpoch);
-      }
+    // Track every in-flight key until it settles, including shared queries needed by other keys.
+    // maxEntries limits completed responses; omitting an active key would allow duplicate SQL.
+    this.pending.set(key, work);
+    if (policy.tipSensitive === true) {
+      this.pendingTipEpoch.set(key, tipEpoch);
     }
     return work;
   }

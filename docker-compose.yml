@@ -2,6 +2,7 @@ services:
   # ── MariaDB ──
   mariadb:
     image: mariadb:10.11.19@sha256:e5fe75b2b9de0eb9f6f9a4d9c97272fb3a7480e389ccd487a786bab2a12cc0d7
+    command: "mariadbd ${MARIADB_BUFFER_POOL_SIZE:+--innodb-buffer-pool-size=${MARIADB_BUFFER_POOL_SIZE}}"
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD}"

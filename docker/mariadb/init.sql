@@ -100,6 +100,8 @@ CREATE TABLE `blocks` (
   KEY `index_version` (`index_version`),
   KEY `stale` (`stale`),
   KEY `height` (`height`),
+  KEY `blocks_mining_time` (`stale`, `blockTimestamp`, `pool_id`, `height`, `tx_count`, `fees`, `reward`),
+  KEY `blocks_mining_height` (`stale`, `height`, `reward`, `fees`, `tx_count`),
   CONSTRAINT `blocks_ibfk_1` FOREIGN KEY (`pool_id`) REFERENCES `pools` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

@@ -101,11 +101,12 @@ class HashratesRepository {
 
   /**
    * Returns the current biggest pool hashrate history
+   * @asyncUnsafe
    */
   public async $getPoolsWeeklyHashrate(interval: string | null): Promise<any[]> {
     interval = Common.getSqlInterval(interval);
 
-    const activePools = await PoolsRepository.$getPoolsInfo('1w');
+    const { pools: activePools } = await mining.$getPoolActivity('1w');
     const topPoolsId = activePools.map(pool => pool.poolId);
     if (topPoolsId.length === 0) {
       return [];
