@@ -11749,6 +11749,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target>A blokk mediánjának <x id="INTERPOLATION"/>× értéke</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>A becsült idő letelt</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

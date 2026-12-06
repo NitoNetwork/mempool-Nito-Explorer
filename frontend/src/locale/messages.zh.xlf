@@ -11762,6 +11762,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target>区块费率中位数的 <x id="INTERPOLATION"/>×</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>已超过预计时间</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

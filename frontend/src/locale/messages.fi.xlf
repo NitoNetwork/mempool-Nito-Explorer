@@ -11753,6 +11753,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target><x id="INTERPOLATION"/>× lohkon mediaani</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>Arvioitu aika ylittynyt</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

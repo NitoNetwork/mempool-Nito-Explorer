@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Inject, Injectable, LOCALE_ID } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { dates } from '@app/shared/i18n/dates';
 
@@ -29,7 +29,12 @@ const precisionThresholds = {
 })
 export class TimeService {
 
-  constructor(private datePipe: DatePipe) {}
+  private readonly elapsedUnits: Record<'hour' | 'minute' | 'second', Intl.NumberFormat>;
+
+  constructor(private datePipe: DatePipe, @Inject(LOCALE_ID) locale: string) {
+    const unit = (name: string) => new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'short' });
+    this.elapsedUnits = { hour: unit('hour'), minute: unit('minute'), second: unit('second') };
+  }
 
   calculate(
     time: number,
@@ -43,7 +48,7 @@ export class TimeService {
     lowercaseStart: boolean = false,
     numUnits: number = 1,
     fractionDigits: number = 0,
-  ): { text: string, tooltip: string } {
+  ): { text: string, tooltip: string, pastEstimate?: boolean } {
     if (time == null) {
       return { text: '', tooltip: '' };
     }
@@ -71,8 +76,11 @@ export class TimeService {
     }
 
     if (kind === 'countdown') {
+      if (seconds <= 0) {
+        return { tooltip, text: this.formatOverrun(Math.floor(Math.abs(seconds))), pastEstimate: true };
+      }
       kind = 'until';
-      seconds = Math.max(0, Math.ceil(seconds));
+      seconds = Math.ceil(seconds);
       if (seconds < 60) {
         return { tooltip, text: this.formatTime(kind, 'second', seconds) };
       }
@@ -131,6 +139,20 @@ export class TimeService {
       }
     }
     return { tooltip, text: result.join(', ') };
+  }
+
+  private formatOverrun(elapsed: number): string {
+    const hours = Math.floor(elapsed / 3600);
+    const minutes = Math.floor(elapsed / 60) % 60;
+    const parts: string[] = [];
+    if (hours > 0) {
+      parts.push(this.elapsedUnits.hour.format(hours));
+    }
+    if (hours > 0 || minutes > 0) {
+      parts.push(this.elapsedUnits.minute.format(minutes));
+    }
+    parts.push(this.elapsedUnits.second.format(elapsed % 60));
+    return `+${parts.join(' ')}`;
   }
 
   private formatTime(kind, unit, number): string {

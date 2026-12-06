@@ -10605,6 +10605,9 @@
       <trans-unit id="nito.block-fee-multiple" datatype="html">
         <source><x id="INTERPOLATION"/>× the block median</source>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+      </trans-unit>
     </body>
   </file>
 </xliff>

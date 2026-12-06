@@ -11743,6 +11743,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target><x id="INTERPOLATION"/>× mediana blocului</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>Timp estimat depășit</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

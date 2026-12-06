@@ -11740,6 +11740,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target><x id="INTERPOLATION"/>× mediana bloka</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>Ocenjeni čas je potekel</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

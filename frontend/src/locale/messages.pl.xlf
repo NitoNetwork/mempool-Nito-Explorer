@@ -11750,6 +11750,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target><x id="INTERPOLATION"/>× mediana bloku</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>Po szacowanym czasie</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

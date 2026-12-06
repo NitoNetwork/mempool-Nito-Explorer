@@ -1,1 +1,6 @@
-<span [ngbTooltip]="tooltip">{{ text }}</span>
+<span [ngbTooltip]="tooltip" [class.countdown-value]="kind === 'countdown'" [attr.title]="pastEstimate ? countdownCaption : null">{{ text }}</span>
+@if (pastEstimate) {
+  <small class="countdown-caption" i18n="@@difficulty.past-estimate">Past estimate</small>
+} @else if (countdownCaption) {
+  <small class="countdown-caption">{{ countdownCaption }}</small>
+}

@@ -5,6 +5,10 @@ import { TimeKind, TimeService } from '@app/services/time.service';
 @Component({
   selector: 'app-time',
   templateUrl: './time.component.html',
+  styles: [`
+    .countdown-value { font-variant-numeric: tabular-nums; }
+    .countdown-caption { display: block; font-size: 13px; margin-top: .2rem; }
+  `],
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -12,10 +16,12 @@ export class TimeComponent implements OnInit, OnChanges, OnDestroy {
   interval: number;
   text: string;
   tooltip: string;
+  pastEstimate = false;
 
   @Input() time: number;
   @Input() dateString: string;
   @Input() kind: TimeKind = 'plain';
+  @Input() countdownCaption?: string;
   @Input() fastRender = false;
   @Input() fixedRender = false;
   @Input() showTooltip = false;
@@ -58,7 +64,7 @@ export class TimeComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   calculateTime(): void {
-    const { text, tooltip } = this.timeService.calculate(
+    const { text, tooltip, pastEstimate } = this.timeService.calculate(
       this.time,
       this.kind,
       this.relative,
@@ -73,5 +79,6 @@ export class TimeComponent implements OnInit, OnChanges, OnDestroy {
     );
     this.text = text;
     this.tooltip = tooltip;
+    this.pastEstimate = !!pastEstimate;
   }
 }

@@ -11753,6 +11753,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target>블록 중앙값의 <x id="INTERPOLATION"/>×</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>예상 시간 초과</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

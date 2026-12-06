@@ -11720,6 +11720,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target><x id="INTERPOLATION"/>× ของมัธยฐานอัตราค่าธรรมเนียมในบล็อก</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>เลยเวลาที่คาดไว้</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

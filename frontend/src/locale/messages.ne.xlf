@@ -11732,6 +11732,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target>ब्लकको मध्यिकाको <x id="INTERPOLATION"/>×</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>अनुमानित समय नाघ्यो</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

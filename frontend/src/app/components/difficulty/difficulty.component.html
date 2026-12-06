@@ -73,9 +73,8 @@
             </div>
           </div>
           <div class="item">
-            <div class="card-text"><app-time kind="countdown" [time]="epochData.estimatedRetargetDate" [fastRender]="true" [precision]="1"></app-time></div>
-            <div class="symbol">
-              {{ epochData.retargetDateString }}
+            <div class="card-text">
+              <app-time kind="countdown" [time]="epochData.estimatedRetargetDate" [fastRender]="true" [precision]="1" [countdownCaption]="epochData.retargetDateString"></app-time>
             </div>
           </div>
         </div>

@@ -11724,6 +11724,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target>ბლოკის მედიანის <x id="INTERPOLATION"/>×</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>სავარაუდო დრო გავიდა</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

@@ -11757,6 +11757,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target>ブロック中央値の<x id="INTERPOLATION"/>×</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>予想時刻を超過</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

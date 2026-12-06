@@ -11712,6 +11712,10 @@
         <source><x id="INTERPOLATION"/>× the block median</source>
         <target><x id="INTERPOLATION"/>× медијаната на блокот</target>
       </trans-unit>
+      <trans-unit id="difficulty.past-estimate" datatype="html">
+        <source>Past estimate</source>
+        <target>По проценетото време</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>
