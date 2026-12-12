@@ -70,6 +70,7 @@ export interface AuditScore {
 }
 
 export interface MempoolBlock {
+  isEstimate?: boolean;
   blockSize: number;
   blockVSize: number;
   nTx: number;

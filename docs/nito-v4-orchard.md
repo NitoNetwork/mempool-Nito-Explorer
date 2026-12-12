@@ -123,9 +123,12 @@ Electrum mode uses one Core `getblocktemplate` selection, retaining ordering and
 checking tip and wtxids against its mempool. Missing data invalidates projection.
 Polling refreshes selection every five seconds even without mempool changes,
 because Core briefly caches templates after transaction arrival.
-It does not invent later blocks or eligibility from fee bands. Core applies the
-800,000 weight and 555,000 Orchard resource budgets. A template is a snapshot,
-not a promise of confirmation.
+The first block preserves Core's selection and order. When transactions cannot
+fit, later blocks are estimates (`isEstimate: true`) built from the same
+mempool snapshot, using policy vsize, serialized weight, sigops and dependency
+order. The last slot groups further overflow. The 800,000 weight limit also
+bounds Orchard verification cost below 555,000 units. Changes to the mempool,
+miner policy or timing can change the eventual order of confirmation.
 
 Recommendations use Core `estimatesmartfee` targets 2/30/60/144 and mempool
 minimum. Insufficient estimates return HTTP 503 / WebSocket null. These are not

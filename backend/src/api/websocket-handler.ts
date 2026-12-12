@@ -1447,8 +1447,8 @@ class WebsocketHandler {
       if (client['track-mempool-block'] >= 0 && memPool.isInSync()) {
         const index = client['track-mempool-block'];
 
-        if (mBlockDeltas && mBlockDeltas[index] && mBlocksWithTransactions[index]?.transactions?.length) {
-          if (mBlockDeltas[index].added.length > (mBlocksWithTransactions[index]?.transactions.length / 2)) {
+        if (mBlockDeltas?.[index]) {
+          if (mBlocksWithTransactions[index] && mBlockDeltas[index].added.length > mBlocksWithTransactions[index].transactions.length / 2) {
             response['projected-block-transactions'] = getCachedResponse(`projected-block-transactions-full-${index}`, {
               index: index,
               sequence: this.mempoolSequence,

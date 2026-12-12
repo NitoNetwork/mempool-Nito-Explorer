@@ -10,6 +10,7 @@ import mempool from './mempool';
 import { Acceleration } from './services/acceleration';
 import PoolsRepository from '../repositories/PoolsRepository';
 import bitcoinClient from './bitcoin/bitcoin-client';
+import { projectNitoBlocks } from './nito-block-projection';
 
 const MAX_UINT32 = Math.pow(2, 32) - 1;
 
@@ -43,17 +44,31 @@ class MempoolBlocks {
         }
         selected.push(tx);
       }
-      result = [this.dataToMempoolBlocks(selected.map(tx => tx.txid), selected,
-        selected.reduce((sum, tx) => sum + tx.size, 0), selected.reduce((sum, tx) => sum + tx.weight, 0),
-        sumAmounts(selected.map(tx => tx.fee)))];
+      const projected = projectNitoBlocks(txs, selected, config.MEMPOOL.MEMPOOL_BLOCKS_AMOUNT,
+        Math.min(config.MEMPOOL.BLOCK_WEIGHT_UNITS, template.weightlimit ?? Infinity),
+        Math.min(80000, template.sigoplimit ?? Infinity));
+      result = projected.map((group, index) => {
+        const stats = Common.calcEffectiveFeeStatistics(group);
+        // There is no coinbase or unused-space fee sample in a projected block.
+        if (group.length === 1) { stats.feeRange.fill(group[0].effectiveFeePerVsize); }
+        stats.medianFee = stats.feeRange[3];
+        const block = this.dataToMempoolBlocks(group.map(tx => tx.txid), group,
+          group.reduce((sum, tx) => sum + tx.size, 0), group.reduce((sum, tx) => sum + tx.weight, 0),
+          sumAmounts(group.map(tx => tx.fee)), stats);
+        if (index > 0) { block.isEstimate = true; }
+        return block;
+      });
       if (save) {
-        let offset = 0;
-        for (const tx of selected) {
-          tx.position = { block: 0, vsize: offset + tx.weight / 8 };
-          offset += tx.weight / 4;
-        }
+        projected.forEach((group, block) => {
+          let offset = 0;
+          for (const tx of group) {
+            tx.position = { block, vsize: offset + tx.weight / 8 };
+            offset += tx.weight / 4;
+          }
+        });
       }
     } catch (e) {
+      if (generation !== this.generation) { return []; }
       logger.warn('Nito next-block selection unavailable: ' + (e instanceof Error ? e.message : e));
     }
     if (save) {
@@ -78,6 +93,7 @@ class MempoolBlocks {
   public getMempoolBlocks(): MempoolBlock[] {
     return this.mempoolBlocks.map((block) => {
       return {
+        ...(block.isEstimate ? { isEstimate: true } : {}),
         blockSize: block.blockSize,
         blockVSize: block.blockVSize,
         nTx: block.nTx,
