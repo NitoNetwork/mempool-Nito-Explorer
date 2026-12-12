@@ -1,5 +1,6 @@
 var fs = require('fs');
 const { spawnSync } = require('child_process');
+const { URL } = require('node:url');
 
 const CONFIG_FILE_NAME = 'mempool-frontend-config.json';
 const GENERATED_CONFIG_FILE_NAME = 'src/resources/config.js';
