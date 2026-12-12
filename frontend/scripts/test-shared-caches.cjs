@@ -38,6 +38,23 @@ const result = observable => rx.firstValueFrom(observable).then(value => ({ valu
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 (async () => {
+  {
+    const s = state(), transport = http(), api = new ElectrsApiService(transport, s);
+    const tx = result(api.getTransaction$('deep-link'));
+    const shared = result(api.getTransaction$('deep-link'));
+    const list = result(api.getBlockTransactions$('block'));
+    const pending = transport.requests.slice();
+    s.blocks$.next([{ id: 'initial', height: 666 }]);
+    assert(pending.every(request => request.cancelled));
+    assert.equal(transport.requests.length, 4, 'one fresh request per resource after the first canonical tip');
+    const fresh = transport.requests.slice(2);
+    reply(fresh.find(r => r.url === '/api/tx/deep-link'), { txid: 'deep-link' });
+    reply(fresh.find(r => r.url === '/api/block/block/txs/0'), [{ txid: 'deep-link' }]);
+    assert.equal((await tx).value.txid, 'deep-link');
+    assert.equal((await shared).value.txid, 'deep-link');
+    assert.equal((await list).value[0].txid, 'deep-link');
+  }
+
   let s = state(), transport = http(), api = new ElectrsApiService(transport, s);
   const first = result(api.getTransaction$('a')), second = result(api.getTransaction$('a'));
   assert.equal(transport.requests.length, 1, 'concurrent visitors/components share one request');

@@ -6,6 +6,8 @@ import { StateService } from '@app/services/state.service';
 import { BlockExtended } from '@interfaces/node-api.interface';
 import { calcScriptHash$ } from '@app/bitcoin.utils';
 
+class InitialTipReceived extends Error {}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -19,7 +21,7 @@ export class ElectrsApiService {
   private latestTipHeight = -1;
   private recentBlocks = new Map<number, string>();
   private cacheGeneration = 0;
-  private cacheInvalidated$ = new Subject<void>();
+  private cacheInvalidated$ = new Subject<Error>();
   private connectionAvailable = true;
   private backendAvailable = true;
 
@@ -45,8 +47,9 @@ export class ElectrsApiService {
       );
       // The first canonical tip fences requests started before chain state was
       // known. Later ordinary extensions keep immutable confirmed resources.
-      if (reorg || (!this.latestTip && !!tip)) { this.invalidateCaches(); }
+      const firstTip = !this.latestTip && !!tip && !reorg;
       this.latestTip = tip?.id ?? ''; this.latestTipHeight = tip?.height ?? -1;
+      if (reorg || firstTip) { this.invalidateCaches(firstTip); }
       for (const block of blocks) { this.recentBlocks.set(block.height, block.id); }
       const minimumHeight = this.latestTipHeight - 100;
       for (const height of this.recentBlocks.keys()) {
@@ -63,10 +66,11 @@ export class ElectrsApiService {
     });
   }
 
-  private invalidateCaches(): void {
+  private invalidateCaches(firstTip = false): void {
     this.cacheGeneration++;
     this.publicCache.clear(); this.requestCache.clear();
-    this.cacheInvalidated$.next();
+    const message = 'Chain snapshot changed; retry';
+    this.cacheInvalidated$.next(firstTip ? new InitialTipReceived(message) : new Error(message));
   }
 
   private scopedRequest<T>(generation: number, load: () => Observable<T>, retryTransition = true): Observable<T> {
@@ -77,7 +81,7 @@ export class ElectrsApiService {
       return load().pipe(
         // A block transition briefly fences server reads; retry that response only.
         retry({ count: retryTransition ? 2 : 0, delay: error => error?.status === 503 ? timer(1000) : throwError(() => error) }),
-        takeUntil(this.cacheInvalidated$.pipe(mergeMap(() => throwError(() => new Error('Chain snapshot changed; retry'))))),
+        takeUntil(this.cacheInvalidated$.pipe(mergeMap(error => throwError(() => error)))),
         tap(() => {
           if (generation !== this.cacheGeneration) { throw new Error('Chain snapshot changed; retry'); }
         }),
@@ -86,6 +90,19 @@ export class ElectrsApiService {
   }
 
   private publicRequest<T>(path: string, load: () => Observable<T>): Observable<T> {
+    const request = this.cachedPublicRequest(path, load);
+    if (this.latestTip) { return request; }
+    // A deep link may start loading before the WebSocket delivers its first tip.
+    // Only restart a live read cancelled by that event, using the new shared cache.
+    const generation = this.cacheGeneration;
+    return request.pipe(catchError(error =>
+      error instanceof InitialTipReceived && generation + 1 === this.cacheGeneration
+        ? this.cachedPublicRequest(path, load)
+        : throwError(() => error)
+    ));
+  }
+
+  private cachedPublicRequest<T>(path: string, load: () => Observable<T>): Observable<T> {
     const key = this.apiBasePath + path;
     const generation = this.cacheGeneration;
     const cached = this.publicCache.get(key);
