@@ -73,7 +73,7 @@ describe('Mempool Difficulty Adjustment', () => {
           nextRetargetHeight: 104,
           timeAvg: 60000,
           adjustedTimeAvg: 60000,
-          timeOffset: -1200000,
+          timeOffset: 0,
           expectedBlocks: 1,
         },
       ],
@@ -85,6 +85,21 @@ describe('Mempool Difficulty Adjustment', () => {
       expect(result.previousRetarget).toStrictEqual(vector[0][4]);
       expect(result).toStrictEqual(vector[1]);
     }
+  });
+
+  test('uses the Nito testnet target through mining pauses and allows minimum difficulty after two spacings', () => {
+    const tip = 3_000_000;
+    const estimate = (age: number, bits = 0x1e0fffff) =>
+      calcDifficultyAdjustment(tip, tip - 503 * 3976, tip + age, 663, 0, 'testnet', tip,
+        undefined, tip, { bits, interval: 120 });
+    expect(estimate(15)).toMatchObject({
+      estimatedRetargetDate: (tip + 60) * 1000, remainingTime: 45_000,
+      adjustedTimeAvg: 60_000, timeOffset: 0, difficultyChange: 0,
+    });
+    expect(estimate(1800)).toMatchObject({ remainingTime: 0, adjustedTimeAvg: 60_000, timeOffset: 0 });
+    expect(estimate(120, 0x1e07ffff).difficultyChange).toBeCloseTo((60 / 67 - 1) * 100);
+    expect(estimate(121, 0x1e07ffff).difficultyChange).toBeCloseTo(-50);
+    expect(calcBitsDifference(0x1c0fffff, 0x1e0fffff, 'testnet')).toBeCloseTo((1 / 65536 - 1) * 100);
   });
 
   test('keeps the next-block deadline across refreshes and renews it for the next block', () => {

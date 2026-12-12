@@ -1409,6 +1409,9 @@ class Blocks {
 
   /** @asyncUnsafe */
   private async updateQuarterEpochBlockTime(): Promise<void> {
+    if (config.MEMPOOL.NETWORK === 'testnet') {
+      return;
+    }
     if (this.currentBlockHeight >= 503) {
       try {
         const quarterEpochBlockHash = await bitcoinApi.$getBlockHash(this.currentBlockHeight - 503);

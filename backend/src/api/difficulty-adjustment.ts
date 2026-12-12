@@ -4,17 +4,21 @@ import blocks from './blocks';
 
 export interface DifficultyAdjustment {
   progressPercent: number;       // Percent: 0 to 100
-  difficultyChange: number;      // Percent: -75 to 300
+  difficultyChange: number;      // Percent, including minimum-difficulty transitions on testnet
   estimatedRetargetDate: number; // Unix time in ms
   remainingBlocks: number;       // Block count
   remainingTime: number;         // Duration of time in ms
-  previousRetarget: number;      // Percent: -75 to 300
+  previousRetarget: number;      // Percent
   previousTime: number;          // Unix time in ms
   nextRetargetHeight: number;    // Block Height
   timeAvg: number;               // Duration of time in ms
-  adjustedTimeAvg;               // Expected block interval with hashrate implied over last 504 blocks
-  timeOffset: number;            // (Testnet) Time since last block (cap @ 20min) in ms
+  adjustedTimeAvg: number;       // Estimated block interval in ms
+  timeOffset: number;            // Legacy ETA offset in ms
   expectedBlocks: number;         // Block count
+}
+
+function compactTarget(bits: number): number {
+  return (bits & 0x007fffff) * 256 ** ((bits >>> 24) - 3);
 }
 
 /**
@@ -30,7 +34,7 @@ export interface DifficultyAdjustment {
  * @returns {number} A floating point decimal of the difficulty change from old to new.
  *          (ie. 21.3 means 21.3% increase in difficulty, -21.3 is a 21.3% decrease in difficulty)
  */
-export function calcBitsDifference(oldBits: number, newBits: number): number {
+export function calcBitsDifference(oldBits: number, newBits: number, network = config.MEMPOOL.NETWORK): number {
   // Must be
   // - integer
   // - highest exponent is 0x20, so max value (as integer) is 0x207fffff
@@ -49,6 +53,11 @@ export function calcBitsDifference(oldBits: number, newBits: number): number {
   };
   verifyBits(oldBits);
   verifyBits(newBits);
+
+  // A testnet miner may resume at minimum difficulty after an arbitrarily large drop.
+  if (network === 'testnet') {
+    return (compactTarget(oldBits) / compactTarget(newBits) - 1) * 100;
+  }
 
   // No need to mask exponents because we checked the bounds above
   const oldExp = oldBits >> 24;
@@ -79,6 +88,26 @@ export function calcBitsDifference(oldBits: number, newBits: number): number {
   return result > 300 ? 300 : result < -75 ? -75 : result;
 }
 
+const BLOCK_SECONDS_TARGET = 60;
+
+// Nito Core's testnet can sit idle for days. Long gaps do not imply that
+// the next retarget uses the average of the past 504 blocks.
+function testnetDifficultyChange(bits: number, interval: number | undefined, age: number): number {
+  const target = compactTarget(bits);
+  const powLimit = compactTarget(0x1e0fffff);
+  if (age > 2 * BLOCK_SECONDS_TARGET) {
+    return (target / powLimit - 1) * 100;
+  }
+  if (interval == null) {
+    return 0;
+  }
+  // GetNextWorkRequired dampens the last completed interval by 1/8.
+  const damped = BLOCK_SECONDS_TARGET + Math.trunc((interval - BLOCK_SECONDS_TARGET) / 8);
+  const timespan = Math.max(45, Math.min(90, damped));
+  const nextTarget = Math.min(powLimit, target * timespan / BLOCK_SECONDS_TARGET);
+  return (target / nextTarget - 1) * 100;
+}
+
 export function calcDifficultyAdjustment(
   DATime: number,
   quarterEpochTime: number | null,
@@ -89,10 +118,9 @@ export function calcDifficultyAdjustment(
   latestBlockTimestamp: number,
   tipDeadline?: number,
   countdownStart = latestBlockTimestamp,
+  testnetTip?: { bits: number; interval?: number },
 ): DifficultyAdjustment {
   const EPOCH_BLOCK_LENGTH = 1; // Nito: per-block retarget
-  const BLOCK_SECONDS_TARGET = 60; // Nito: 60-second blocks
-  const TESTNET_MAX_BLOCK_SECONDS = 1200; // Bitcoin testnet
 
   const diffSeconds = Math.max(0, nowSeconds - DATime);
   const blocksInEpoch = (blockHeight >= 0) ? blockHeight % EPOCH_BLOCK_LENGTH : 0;
@@ -103,13 +131,17 @@ export function calcDifficultyAdjustment(
   const actualTimespan = (blocksInEpoch === 2015 ? latestBlockTimestamp : nowSeconds) - DATime;
 
   let difficultyChange = 0;
-  let timeAvgSecs = blocksInEpoch ? diffSeconds / blocksInEpoch : BLOCK_SECONDS_TARGET;
+  const timeAvgSecs = blocksInEpoch ? diffSeconds / blocksInEpoch : BLOCK_SECONDS_TARGET;
   let adjustedTimeAvgSecs = timeAvgSecs;
   let intervalAtTipSecs = BLOCK_SECONDS_TARGET;
 
-  // for the first 504 blocks of the epoch, calculate the expected avg block interval
-  // from a sliding window over the last 504 blocks
-  if (quarterEpochTime && blocksInEpoch < 503) {
+  if (network === 'testnet') {
+    // Use the target spacing for the countdown. A minimum-difficulty block
+    // becomes possible after two spacings, but mining may still take longer.
+    if (testnetTip?.bits) {
+      difficultyChange = testnetDifficultyChange(testnetTip.bits, testnetTip.interval, nowSeconds - latestBlockTimestamp);
+    }
+  } else if (quarterEpochTime && blocksInEpoch < 503) {
     const timeLastEpoch = DATime - quarterEpochTime;
     const adjustedTimeLastEpoch = timeLastEpoch * (1 + (previousRetarget / 100));
     if (adjustedTimeLastEpoch > 0) {
@@ -127,22 +159,8 @@ export function calcDifficultyAdjustment(
     difficultyChange = 300;
   }
   // Max decrease is /4 (-75%)
-  if (difficultyChange < -75) {
+  if (network !== 'testnet' && difficultyChange < -75) {
     difficultyChange = -75;
-  }
-
-  // Testnet difficulty is set to 1 after 20 minutes of no blocks,
-  // therefore the time between blocks will always be below 20 minutes (1200s).
-  let timeOffset = 0;
-  if (network === 'testnet') {
-    if (timeAvgSecs > TESTNET_MAX_BLOCK_SECONDS) {
-      timeAvgSecs = TESTNET_MAX_BLOCK_SECONDS;
-    }
-
-    const secondsSinceLastBlock = nowSeconds - latestBlockTimestamp;
-    if (secondsSinceLastBlock + timeAvgSecs > TESTNET_MAX_BLOCK_SECONDS) {
-      timeOffset = -Math.min(secondsSinceLastBlock, TESTNET_MAX_BLOCK_SECONDS) * 1000;
-    }
   }
 
   const timeAvg = Math.floor(timeAvgSecs * 1000);
@@ -162,7 +180,7 @@ export function calcDifficultyAdjustment(
     nextRetargetHeight,
     timeAvg,
     adjustedTimeAvg,
-    timeOffset,
+    timeOffset: 0,
     expectedBlocks,
   };
 }
@@ -192,7 +210,11 @@ class DifficultyAdjustmentApi {
     const countdownStart = observedAt != null ? Math.min(observedAt, nowSeconds) : tip.timestamp;
     const adjustment = calcDifficultyAdjustment(
       tip.timestamp, blocks.getQuarterEpochBlockTime(), nowSeconds,
-      tip.height, previousRetarget, network, tip.timestamp, this.deadlines.get(tip), countdownStart
+      tip.height, previousRetarget, network, tip.timestamp, this.deadlines.get(tip), countdownStart,
+      network === 'testnet' ? {
+        bits: tip.bits,
+        interval: parent && parent.id === tip.previousblockhash ? tip.timestamp - parent.timestamp : undefined,
+      } : undefined,
     );
     this.deadlines.set(tip, adjustment.estimatedRetargetDate);
     return adjustment;
