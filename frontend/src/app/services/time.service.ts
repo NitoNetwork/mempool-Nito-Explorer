@@ -2,7 +2,7 @@ import { Inject, Injectable, LOCALE_ID } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { dates } from '@app/shared/i18n/dates';
 
-export type TimeKind = 'plain' | 'since' | 'until' | 'countdown' | 'span' | 'before' | 'within';
+export type TimeKind = 'plain' | 'since' | 'until' | 'countdown' | 'span' | 'before' | 'within' | 'block-eta';
 
 const intervals = {
   year: 31536000,
@@ -51,6 +51,12 @@ export class TimeService {
   ): { text: string, tooltip: string, pastEstimate?: boolean } {
     if (time == null) {
       return { text: '', tooltip: '' };
+    }
+
+    // Projected blocks carry a duration in milliseconds, independent of render latency.
+    if (kind === 'block-eta') {
+      const minutes = Math.max(1, Math.round(time / 60000));
+      return { text: this.formatTime('until', 'minute', minutes), tooltip: '' };
     }
 
     let seconds: number;
