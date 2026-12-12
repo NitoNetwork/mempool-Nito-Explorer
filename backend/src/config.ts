@@ -8,6 +8,7 @@ interface IConfig {
     OFFICIAL: boolean;
     NETWORK: 'mainnet' | 'testnet' | 'testnet4' | 'signet' | 'liquid' | 'liquidtestnet' | 'regtest';
     BACKEND: 'esplora' | 'electrum' | 'none';
+    HTTP_HOST?: string;
     HTTP_PORT: number;
     UNIX_SOCKET_PATH: string;
     SPAWN_CLUSTER_PROCS: number;

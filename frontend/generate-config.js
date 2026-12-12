@@ -38,8 +38,25 @@ const baseModuleName = configContent.BASE_MODULE || 'mempool';
 const customBuildName = (customConfigContent && customConfigContent.enterprise) ? ('.' + customConfigContent.enterprise) : '';
 const indexFilePath = 'src/index.' + baseModuleName + customBuildName + '.html';
 
+const isNitoTestnet = baseModuleName === 'mempool' && configContent.ROOT_NETWORK === 'testnet';
+if (isNitoTestnet) {
+  const mainnetHost = 'mempool-explorer.nito.network';
+  const configuredHost = configContent.NGINX_HOSTNAME;
+  const host = configuredHost && configuredHost !== mainnetHost ? configuredHost : 'testnet-mempool-explorer.nito.network';
+  if (!configContent.MEMPOOL_WEBSITE_URL || configContent.MEMPOOL_WEBSITE_URL === 'https://' + mainnetHost) {
+    configContent.MEMPOOL_WEBSITE_URL = 'https://' + host;
+  }
+  configContent.NGINX_HOSTNAME = new URL(configContent.MEMPOOL_WEBSITE_URL).hostname;
+  configContent.HISTORICAL_PRICE = false;
+}
+
 try {
-  fs.copyFileSync(indexFilePath, 'src/index.html');
+  let html = fs.readFileSync(indexFilePath, 'utf8');
+  if (isNitoTestnet) {
+    const site = new URL(configContent.MEMPOOL_WEBSITE_URL);
+    html = html.replaceAll('mempool-explorer.nito.network', site.host);
+  }
+  fs.writeFileSync('src/index.html', html);
   console.log('Copied ' + indexFilePath + ' to src/index.html');
 } catch (e) {
   console.log('Error copying the index file');

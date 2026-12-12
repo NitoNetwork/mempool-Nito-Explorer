@@ -480,7 +480,7 @@ export class StateService {
     const labels: Record<string, string> = {
       '': 'Mainnet',
       'signet': 'Signet',
-      'testnet': 'Testnet3',
+      'testnet': 'Testnet',
       'testnet4': 'Testnet4',
       'regtest': 'Regtest',
       'liquid': 'Liquid',

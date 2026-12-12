@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { StorageService } from '@app/services/storage.service';
-import { StateService } from '@app/services/state.service';
 
 @Component({
   selector: 'app-testnet-alert',
@@ -11,10 +10,7 @@ import { StateService } from '@app/services/state.service';
 })
 export class TestnetAlertComponent {
 
-  constructor(
-    public storageService: StorageService,
-    public stateService: StateService,
-  ) { }
+  constructor(public storageService: StorageService) { }
 
   dismissWarning(): void {
     this.storageService.setValue('hideWarning', 'hidden');

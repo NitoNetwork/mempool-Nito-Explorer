@@ -80,6 +80,10 @@ export class MasterPageComponent implements OnInit, OnDestroy {
     this.setDropdownVisibility();
   }
 
+  get explorerTitle(): string {
+    return this.stateService.network === 'testnet' ? 'Nito Testnet Explorer' : "Nito Mempool's Explorer";
+  }
+
   get networkDisplayName(): string {
     return this.stateService.networkDisplayName;
   }
