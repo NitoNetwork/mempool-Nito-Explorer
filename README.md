@@ -160,6 +160,8 @@ npm run build:public
 ```
 
 Serve the generated frontend with nginx or another static web server, and proxy `/api/v1/` and `/api/` to the backend.
+Enable [Gzip for the explorer](docs/production-deployment.md#nginx-compression) so first-time visitors download compressed scripts and styles. The Compose template includes this setting.
+
 The public build ships English plus the original 32 community translation choices.
 Every exposed locale is built and route-checked, and automated terminology checks
 reject translations that map Nito or nitoshi source text back to Bitcoin units.

@@ -20,6 +20,31 @@ Do not restart Nito Core, Miningcore, PostgreSQL, MariaDB, nginx, or another coi
 
 Port `8001` is intentional: it avoids colliding with another ElectrumX instance that may already use `8000` on a shared host.
 
+## Nginx compression
+
+For each mainnet or testnet site, copy the five `gzip` directives near the top of
+the [explorer template](../docker/nginx/nito-explorer.conf) into its HTTPS
+`server` block. Replace any existing directives with the same names in that
+block. Include `mime.types` in the Nginx `http` block so scripts and styles
+receive the correct content types. Enabling `gzip on` alone only covers HTML
+with the default Nginx settings.
+
+After changing the configuration, run `sudo nginx -t && sudo systemctl reload nginx`.
+Check the script and stylesheet from a public URL for each network. Set `site`
+to the root URL or a locale URL such as `https://explorer.example.org/fr/`.
+
+```bash
+site=https://explorer.example.org/
+curl -fsS "$site" | grep -Eo '(main|styles)\.[0-9a-f]+\.(js|css)' |
+  while read -r asset; do
+    curl -fsS -H 'Accept-Encoding: gzip' -D - -o /dev/null "$site$asset"
+  done
+```
+
+Both responses should return HTTP 200 with `Content-Encoding: gzip` and
+`Vary: Accept-Encoding`. Keep the existing cache rules for HTML and versioned
+bundles.
+
 ## Install Nito ElectrumX
 
 Create a dedicated, non-login account and keep the RPC credential file readable only by that account. Install the package from this repository, not from a second ElectrumX checkout:

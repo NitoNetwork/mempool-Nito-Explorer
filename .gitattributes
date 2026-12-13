@@ -5,3 +5,4 @@ package.json eol=crlf -crlf
 # Preserve exact bytes from the validated upstream Git archive on every OS.
 electrumx/** -text
 docker/backend/start.sh text eol=lf
+docker/nginx/test-gzip.sh text eol=lf

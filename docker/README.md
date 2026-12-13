@@ -70,11 +70,21 @@ The Nito Core RPC endpoint must be reachable from the Docker bridge while remain
 
 ## Nginx Routing
 
-`docker/nginx/nito-explorer.conf` serves the qualified English frontend files and routes:
+[`nginx/nito-explorer.conf`](nginx/nito-explorer.conf) serves English at the root and translations under their locale prefixes.
 
-- `/api/v1/` to the explorer backend;
-- `/api/` to the same backend API with an `/api/v1/` compatibility prefix;
-- `/api/v1/ws` as the websocket endpoint.
+| Route | Destination |
+| --- | --- |
+| `/api/v1/` | Explorer backend |
+| `/api/` | Same backend with the `/api/v1/` compatibility prefix |
+| `/api/v1/ws` | WebSocket endpoint |
+
+The HTTPS server block enables Gzip for both networks. If you also run a reverse
+proxy, [check the public response](../docs/production-deployment.md#nginx-compression)
+to verify that compressed bundles reach browsers.
+
+Run `bash docker/nginx/test-gzip.sh` from the repository root to test the template
+with the pinned Nginx image. The test uses Docker and OpenSSL, generates a
+temporary certificate and binds no host ports.
 
 ## Persistent Data
 
