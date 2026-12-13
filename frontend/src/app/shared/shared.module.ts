@@ -102,6 +102,7 @@ import { FeeRateComponent } from '@app/shared/components/fee-rate/fee-rate.compo
 import { AddressTypeComponent } from '@app/shared/components/address-type/address-type.component';
 import { AddressTextComponent } from '@app/shared/components/address-text/address-text.component';
 import { TruncateComponent } from '@app/shared/components/truncate/truncate.component';
+import { NitoPoolAmountComponent } from '@app/shared/components/nito-pool-amount/nito-pool-amount.component';
 import { SearchResultsComponent } from '@components/search-form/search-results/search-results.component';
 import { TimestampComponent } from '@app/shared/components/timestamp/timestamp.component';
 import { ConfirmationsComponent } from '@app/shared/components/confirmations/confirmations.component';
@@ -230,6 +231,7 @@ import { GithubLogin } from '@components/github-login.component/github-login.com
     AddressTypeComponent,
     AddressTextComponent,
     TruncateComponent,
+    NitoPoolAmountComponent,
     SearchResultsComponent,
     TimestampComponent,
     ConfirmationsComponent,
@@ -388,6 +390,7 @@ import { GithubLogin } from '@components/github-login.component/github-login.com
     AddressTypeComponent,
     AddressTextComponent,
     TruncateComponent,
+    NitoPoolAmountComponent,
     SearchResultsComponent,
     TimestampComponent,
     ConfirmationsComponent,

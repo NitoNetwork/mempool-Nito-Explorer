@@ -18,7 +18,7 @@
       <ng-template [ngIf]="isLiquid && haveBlindedOutputValues(tx)" [ngIfElse]="defaultAmount" i18n="shared.confidential">Confidential</ng-template>
       <ng-template #defaultAmount>
         @if (tx | nitoPoolMovement:(stateService.orchardActivated$ | async); as movement) {
-          <span class="nito-pool-movement"><span>{{ movement.label }}</span>&ngsp;<strong class="text-nowrap">{{ movement.value }}</strong></span>
+          <app-nito-pool-amount class="nito-pool-movement" [movement]="movement"></app-nito-pool-amount>
         } @else {
           <app-amount [satoshis]="totalValue"></app-amount>
         }
@@ -36,7 +36,7 @@
   </div>
 
 
-  <div class="row graph-wrapper">
+  <div class="row graph-wrapper" [class.private-flow]="hasPrivateBundle(tx)">
     <tx-bowtie-graph [tx]="tx" [width]="1132" [height]="346" [network]="network"></tx-bowtie-graph>
     <div class="above-bow">
       <p class="field pair">

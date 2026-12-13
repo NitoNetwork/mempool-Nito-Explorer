@@ -89,6 +89,12 @@ for (const confirmed of [false, true]) {
   }
 }
 assert.equal(describePoolMovement.transform({ private_metadata_status: 'transparent' }, true), null);
+// Projected block summaries can have no transparent outputs even for a large entry.
+const projectedEntry = { private_metadata_status: 'complete', has_private_bundle: true, value: '0',
+  private_bundle: { value_balance: '-19362.44485965' }, fee: '14000' };
+const projectedMovement = describePoolMovement.transform(projectedEntry, true);
+assert.equal(projectedMovement.value, '19362.44485965 NITO');
+assert.equal(describePoolMovement.transform({ private_metadata_status: 'complete', value: '0' }, true).value, 'Unavailable');
 
 const privateFeeTx = { fee: '70000', weight: 14288, vsize: 3572, has_private_bundle: true, policy_vsize: 7000 };
 assert.equal(money.feeRate(privateFeeTx), 10);

@@ -252,6 +252,7 @@
     }
   }
   .nito-pool-movement-inline {
+    display: block;
     margin-top: 0.25rem;
     @media (min-width: 576px) and (max-width: 767.98px), (min-width: 1100px) {
       display: none;
@@ -259,6 +260,33 @@
   }
   .table-cell-fees {
     text-align: right;
+  }
+
+  // Keep the full precision of Orchard movements and fees, including in mixed rows.
+  &:has(app-nito-pool-amount) {
+    th, td {
+      padding-inline: 0.25rem;
+    }
+
+    th, .table-cell-fees, .table-cell-fiat {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    tbody tr { font-size: 0.875rem; }
+    td.table-cell-fiat { font-size: 0.8125rem; }
+    th.table-cell-fees { width: 42%; }
+    th.table-cell-fiat { width: 22%; }
+
+    @media (min-width: 485px) and (max-width: 575.98px), (min-width: 992px) and (max-width: 1099.98px) {
+      th.table-cell-fees { width: 32%; }
+      th.table-cell-fiat { width: 26%; }
+    }
+
+    @media (min-width: 576px) and (max-width: 767.98px), (min-width: 1100px) {
+      th.table-cell-satoshis { width: 36%; }
+      th.table-cell-fees { width: 27%; }
+    }
   }
 }
 .skeleton-loader-transactions {

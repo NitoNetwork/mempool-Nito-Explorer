@@ -63,7 +63,9 @@
 
 <ng-template #detailsRight>
   @if (tx | nitoPoolMovement:(stateService.orchardActivated$ | async); as movement) {
-    <tr class="nito-pool-movement"><td>{{ movement.label }}</td><td class="text-nowrap">{{ movement.value }}</td></tr>
+    <tr class="nito-pool-movement">
+      <td colspan="2"><app-nito-pool-amount [movement]="movement"></app-nito-pool-amount></td>
+    </tr>
   }
   @if (tx?.policy_vsize) {
     <tr><td i18n="@@nito.policy-vsize">Policy virtual size</td><td>{{ tx.policy_vsize | number }} vB</td></tr>

@@ -40,12 +40,17 @@ function poolMovement(tx: PoolTransaction): bigint | null {
   }
 }
 
+export interface PoolMovement {
+  label: string;
+  value: string;
+}
+
 @Pipe({ name: 'nitoPoolMovement', standalone: false })
 export class NitoPoolMovementPipe implements PipeTransform {
   constructor(@Inject(LOCALE_ID) private readonly locale: string = 'en-US') {}
 
-  transform(tx: PoolTransaction | null | undefined, orchardActivated: boolean | null): { label: string; value: string } | null {
-    if (!(tx?.has_private_bundle || tx?.private_bundle || tx?.private_metadata_status === 'incomplete')) {
+  transform(tx: PoolTransaction | null | undefined, orchardActivated: boolean | null): PoolMovement | null {
+    if (!(tx?.has_private_bundle || tx?.private_bundle || tx?.private_metadata_status === 'incomplete' || tx?.private_metadata_status === 'complete')) {
       return null;
     }
     const movement = poolMovement(tx);

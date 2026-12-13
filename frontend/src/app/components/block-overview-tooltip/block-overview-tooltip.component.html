@@ -8,8 +8,9 @@
 >
   <table class="table-fixed">
     <tbody>
-      <tr *ngIf="privateState === 'incomplete'"><td colspan="2">@if (stateService.orchardActivated$ | async) { <ng-container i18n="@@nito.orchard-meta">Incomplete Orchard metadata</ng-container> } @else { <ng-container i18n="@@nito.private-meta">Incomplete private transaction metadata</ng-container> }</td></tr>
-      <tr *ngIf="privateState === 'complete'"><td colspan="2">@if (stateService.orchardActivated$ | async) { <ng-container i18n="@@nito.orchard-hidden">Orchard transfers are private</ng-container> } @else { <ng-container i18n="@@nito.private-hidden">Transaction data is confidential</ng-container> }</td></tr>
+      @let orchardActive = stateService.orchardActivated$ | async;
+      <tr *ngIf="privateState === 'incomplete'"><td colspan="2">@if (orchardActive) { <ng-container i18n="@@nito.orchard-meta">Incomplete Orchard metadata</ng-container> } @else { <ng-container i18n="@@nito.private-meta">Incomplete private transaction metadata</ng-container> }</td></tr>
+      <tr *ngIf="privateState === 'complete'"><td colspan="2">@if (orchardActive) { <ng-container i18n="@@nito.orchard-hidden">Orchard transfers are private</ng-container> } @else { <ng-container i18n="@@nito.private-hidden">Transaction data is confidential</ng-container> }</td></tr>
       <tr>
         <td class="label" i18n="shared.transaction">Transaction</td>
         <td class="value">
@@ -36,10 +37,19 @@
           </ng-container>
         </ng-container>
       </tr>
-      <tr>
-        <td class="label" i18n="@@nito.transparent-total">Transparent output total</td>
-        <td class="value"><app-amount [blockConversion]="blockConversion" [satoshis]="value" [noFiat]="true"></app-amount></td>
-      </tr>
+      @if (tx && (tx | nitoPoolMovement:orchardActive); as movement) {
+        <tr class="nito-pool-movement">
+          <td class="label">
+            @if (orchardActive) { Orchard } @else { <ng-container i18n="@@nito.private">Private</ng-container> }
+          </td>
+          <td class="value"><app-nito-pool-amount [movement]="movement" [showTooltip]="false"></app-nito-pool-amount></td>
+        </tr>
+      } @else {
+        <tr>
+          <td class="label" i18n="@@nito.transparent-total">Transparent output total</td>
+          <td class="value"><app-amount [blockConversion]="blockConversion" [satoshis]="value" [noFiat]="true"></app-amount></td>
+        </tr>
+      }
       <tr>
         <td class="label" i18n="transaction.fee|Transaction fee">Fee</td>
         <td class="value">@if (money.compare(fee, 0) >= 0) { {{ fee | nitoAmount:'1.0-0':0 }} nitoshi } @else { <ng-container i18n="@@nito.unknown">Unknown</ng-container> }</td>
@@ -100,7 +110,7 @@
           <div class="tags mt-2" [class.any-mode]="filterMode === 'or'">
             <span *ngIf="!auditEnabled && tx && (tx.status === 'accelerated' || tx.acc || acceleration)" class="badge badge-accelerated" i18n="transaction.audit.accelerated">Accelerated</span>
             <ng-container *ngFor="let filter of filters;">
-              <span *ngIf="filter.key !== 'private_orchard' || (stateService.orchardActivated$ | async)" class="btn badge filter-tag" [class.matching]="activeFilters[filter.key]">{{ filter.label }}</span>
+              <span *ngIf="filter.key !== 'private_orchard' || (orchardActive)" class="btn badge filter-tag" [class.matching]="activeFilters[filter.key]">{{ filter.label }}</span>
             </ng-container>
           </div>
         </td>

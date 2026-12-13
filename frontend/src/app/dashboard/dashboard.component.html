@@ -146,7 +146,7 @@
         </div>
       </ng-template>
     </div>
-    <div class="col" style="max-height: 410px">
+    <div class="col">
       <div class="card">
         <div class="card-body">
           <h5 class="card-title" i18n="dashboard.recent-transactions">Recent Transactions</h5>
@@ -165,11 +165,11 @@
                     <app-truncate [text]="transaction.txid" [lastChars]="5"></app-truncate>
                   </a>
                   @if (movement) {
-                    <div class="nito-pool-movement-inline"><ng-container *ngTemplateOutlet="poolMovement"></ng-container></div>
+                    <app-nito-pool-amount class="nito-pool-movement-inline" [movement]="movement"></app-nito-pool-amount>
                   }
                 </td>
                 @if (movement) {
-                  <td class="table-cell-satoshis"><ng-container *ngTemplateOutlet="poolMovement"></ng-container></td>
+                  <td class="table-cell-satoshis"><app-nito-pool-amount class="nito-pool-movement" [movement]="movement"></app-nito-pool-amount></td>
                   <td class="table-cell-fiat" *ngIf="(network$ | async) === ''"></td>
                   <td class="table-cell-fees">@if (money.compare(transaction.fee, 0) >= 0) { {{ transaction.fee | nitoAmount }} NITO } @else { <ng-container i18n="@@nito.unknown">Unknown</ng-container> }</td>
                 } @else {
@@ -177,9 +177,6 @@
                   <td class="table-cell-fiat" *ngIf="(network$ | async) === ''" ><app-fiat [value]="transaction.value" digitsInfo="1.0-0"></app-fiat></td>
                   <td class="table-cell-fees"><app-fee-rate [fee]="money.feeRate(transaction)"></app-fee-rate></td>
                 }
-                <ng-template #poolMovement>
-                  <span class="nito-pool-movement"><span>{{ movement.label }}</span>&ngsp;<strong class="text-nowrap">{{ movement.value }}</strong></span>
-                </ng-template>
               </tr>
             </tbody>
           </table>
