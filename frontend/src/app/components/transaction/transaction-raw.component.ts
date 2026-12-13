@@ -120,10 +120,10 @@ export class TransactionRawComponent implements OnInit, OnDestroy {
     try {
       const raw = this.pushTxForm.get('txRaw').value.trim();
       if (/^[0-9a-f]{8}00[0-9a-f]{2}/i.test(raw) && (parseInt(raw.slice(10, 12), 16) & 2)) {
-        if (this.offlineMode) { throw new Error('Private transaction decoding requires a connection to Nito Core.'); }
+        if (this.offlineMode) { throw new Error($localize`:@@nito.private-decode:Decoding a private transaction requires a connection to Nito Core.`); }
         const { transaction, admission } = await firstValueFrom(this.apiService.decodeNitoTransaction$(raw));
         this.processTransaction(transaction, raw, null);
-        if (!admission?.allowed) { this.errorBroadcast = admission?.['reject-reason'] || 'Core has not accepted this transaction.'; }
+        if (!admission?.allowed) { this.errorBroadcast = admission?.['reject-reason'] || $localize`:@@nito.not-accepted:Core has not accepted this transaction.`; }
         return;
       }
       const { tx, hex, psbt } = decodeRawTransaction(this.pushTxForm.get('txRaw').value.trim(), this.stateService.network);

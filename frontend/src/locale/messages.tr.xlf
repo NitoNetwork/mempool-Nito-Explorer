@@ -11757,6 +11757,190 @@
         <source>Past estimate</source>
         <target>Tahmini süre aşıldı</target>
       </trans-unit>
+      <trans-unit id="nito.pool-entry" datatype="html">
+        <source>Net entry into the private Orchard pool</source>
+        <target>Gizli Orchard havuzuna net giriş</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-exit" datatype="html">
+        <source>Net exit from the private Orchard pool</source>
+        <target>Gizli Orchard havuzundan net çıkış</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-movement" datatype="html">
+        <source>Net private Orchard pool movement</source>
+        <target>Gizli Orchard havuzunun net bakiye değişimi</target>
+      </trans-unit>
+      <trans-unit id="nito.public-pool-flow" datatype="html">
+        <source>Public net pool flow</source>
+        <target>Herkese açık net havuz akışı</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-movement-unavailable" datatype="html">
+        <source>Unavailable</source>
+        <target>Kullanılamıyor</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-notice" datatype="html">
+        <source>Orchard amounts and recipients are private. The public balance shows only the net flow between pools. The amount transferred privately is hidden.</source>
+        <target>Orchard transferlerinin tutarları ve alıcıları gizlidir. Herkese açık bakiye yalnızca havuzlar arasındaki net fon akışını gösterir. Gizli transferin tutarı gösterilmez.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-notice" datatype="html">
+        <source>Amounts and recipients are private. The public balance shows only the net flow between pools. The amount transferred privately is hidden.</source>
+        <target>Tutarlar ve alıcılar gizlidir. Herkese açık bakiye yalnızca havuzlar arasındaki net fon akışını gösterir. Gizli transferin tutarı gösterilmez.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-incomplete" datatype="html">
+        <source>Orchard metadata is incomplete. Private flow and transaction classification are unavailable.</source>
+        <target>Orchard üst verileri eksik. Gizli fon akışı ve işlem sınıflandırması gösterilemiyor.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-incomplete" datatype="html">
+        <source>Private transaction metadata is incomplete. Private flow and transaction classification are unavailable.</source>
+        <target>Gizli işlemin üst verileri eksik. Gizli fon akışı ve işlem sınıflandırması gösterilemiyor.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-flow" datatype="html">
+        <source>Orchard transfers are private. Transaction details show the public inputs, outputs and net pool movement.</source>
+        <target>Orchard transferleri gizlidir. İşlem ayrıntılarında herkese açık girdiler, çıktılar ve havuzun net bakiye değişimi gösterilir.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-flow" datatype="html">
+        <source>Transfers are private. Transaction details show the public inputs, outputs and net pool movement.</source>
+        <target>Transferler gizlidir. İşlem ayrıntılarında herkese açık girdiler, çıktılar ve havuzun net bakiye değişimi gösterilir.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-io" datatype="html">
+        <source>Orchard (private)</source>
+        <target>Orchard (gizli)</target>
+      </trans-unit>
+      <trans-unit id="nito.private" datatype="html">
+        <source>Private</source>
+        <target>Gizli</target>
+      </trans-unit>
+      <trans-unit id="nito.policy-vsize" datatype="html">
+        <source>Policy virtual size</source>
+        <target>Düğümün ücret politikasına göre sanal boyut</target>
+      </trans-unit>
+      <trans-unit id="nito.serialized-vsize" datatype="html">
+        <source>Serialized virtual size</source>
+        <target>Serileştirme sonrası sanal boyut</target>
+      </trans-unit>
+      <trans-unit id="nito.transparent-total" datatype="html">
+        <source>Transparent output total</source>
+        <target>Şeffaf çıktıların toplamı</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-badge" datatype="html">
+        <source>This transaction uses private Orchard actions.</source>
+        <target>Bu işlemde gizli Orchard eylemleri kullanılıyor.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-badge" datatype="html">
+        <source>This transaction contains confidential data.</source>
+        <target>Bu işlem gizli veriler içeriyor.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-address" datatype="html">
+        <source>Bech32x addresses have no public balance or transaction history.</source>
+        <target>Bech32x adreslerinin bakiyesi ve işlem geçmişi herkese açık değildir.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-address" datatype="html">
+        <source>Private addresses have no public balance or transaction history.</source>
+        <target>Gizli adreslerin bakiyesi ve işlem geçmişi herkese açık değildir.</target>
+      </trans-unit>
+      <trans-unit id="nito.core-block-rate" datatype="html">
+        <source>per serialized vB (Core block statistics)</source>
+        <target>serileştirilmiş vB başına (Core blok istatistikleri)</target>
+      </trans-unit>
+      <trans-unit id="nito.unconfirmed" datatype="html">
+        <source>Unconfirmed</source>
+        <target>Onaylanmamış</target>
+      </trans-unit>
+      <trans-unit id="nito.filters" datatype="html">
+        <source>Transaction filters</source>
+        <target>İşlem filtreleri</target>
+      </trans-unit>
+      <trans-unit id="nito.private-decode" datatype="html">
+        <source>Decoding a private transaction requires a connection to Nito Core.</source>
+        <target>Gizli bir işlemi çözümlemek için Nito Core bağlantısı gerekir.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-meta" datatype="html">
+        <source>Incomplete Orchard metadata</source>
+        <target>Eksik Orchard üst verileri</target>
+      </trans-unit>
+      <trans-unit id="nito.private-meta" datatype="html">
+        <source>Incomplete private transaction metadata</source>
+        <target>Gizli işlemin üst verileri eksik</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-hidden" datatype="html">
+        <source>Orchard transfers are private</source>
+        <target>Orchard transferleri gizlidir</target>
+      </trans-unit>
+      <trans-unit id="nito.private-hidden" datatype="html">
+        <source>Transaction data is confidential</source>
+        <target>İşlem verileri gizlidir</target>
+      </trans-unit>
+      <trans-unit id="nito.unknown" datatype="html">
+        <source>Unknown</source>
+        <target>Bilinmiyor</target>
+      </trans-unit>
+      <trans-unit id="fees-box.estimate-unavailable" datatype="html">
+        <source>Estimate unavailable</source>
+        <target>Tahmin kullanılamıyor</target>
+      </trans-unit>
+      <trans-unit id="mining.pool-summary-unavailable" datatype="html">
+        <source>Mining pool summary unavailable</source>
+        <target>Madencilik havuzu özeti kullanılamıyor</target>
+      </trans-unit>
+      <trans-unit id="fees-box.node-minimum" datatype="html">
+        <source>Minimum accepted by this node</source>
+        <target>Bu düğümün kabul ettiği en düşük değer</target>
+      </trans-unit>
+      <trans-unit id="fees-box.syncing" datatype="html">
+        <source>Fee estimates are synchronizing.</source>
+        <target>Ücret tahminleri eşitleniyor.</target>
+      </trans-unit>
+      <trans-unit id="fees-box.orchard-size" datatype="html">
+        <source>Orchard fee rates use a virtual size that includes the cost of proofs.</source>
+        <target>Orchard ücret oranları, kanıt maliyetini içeren sanal boyuta göre hesaplanır.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-label" datatype="html">
+        <source>Confirmed Nito supply</source>
+        <target>Onaylanmış Nito arzı</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-title" datatype="html">
+        <source>Nito supply</source>
+        <target>Nito arzı</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pool-transparent" datatype="html">
+        <source>Transparent</source>
+        <target>Şeffaf</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-unavailable" datatype="html">
+        <source>Supply synchronizing</source>
+        <target>Arz verileri eşitleniyor</target>
+      </trans-unit>
+      <trans-unit id="footer.open-source-explorer" datatype="html">
+        <source>Open Source Nito Mempool Explorer</source>
+        <target>Açık kaynaklı Nito mempool gezgini</target>
+      </trans-unit>
+      <trans-unit id="bdee39e9f5079c9e2229d2f1143d89f376b44a94" datatype="html">
+        <source>Current NITO/<x id="INTERPOLATION" equiv-text="{{ currency }}"/></source>
+        <target>Güncel NITO/<x id="INTERPOLATION" equiv-text="{{ currency }}"/> kuru</target>
+      </trans-unit>
+      <trans-unit id="d02e28fa018af1929385d161cd172fff589eb402" datatype="html">
+        <source>Price history</source>
+        <target>Fiyat geçmişi</target>
+      </trans-unit>
+      <trans-unit id="nito.prevouts-missing" datatype="html">
+        <source>Previous outputs are unavailable. Some values, including the fee rate, cannot be calculated.</source>
+        <target>Önceki çıktılar kullanılamıyor. Ücret oranı dahil bazı değerler hesaplanamıyor.</target>
+      </trans-unit>
+      <trans-unit id="nito.prevouts-error" datatype="html">
+        <source>Could not load previous outputs.</source>
+        <target>Önceki çıktılar yüklenemedi.</target>
+      </trans-unit>
+      <trans-unit id="nito.cpfp-error" datatype="html">
+        <source>Could not load CPFP data.</source>
+        <target>CPFP verileri yüklenemedi.</target>
+      </trans-unit>
+      <trans-unit id="nito.not-accepted" datatype="html">
+        <source>Core has not accepted this transaction.</source>
+        <target>Core bu işlemi kabul etmedi.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pool-orchard" datatype="html">
+        <source>Orchard</source>
+        <target>Orchard</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

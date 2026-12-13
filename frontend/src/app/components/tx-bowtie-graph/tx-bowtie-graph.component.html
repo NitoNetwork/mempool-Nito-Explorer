@@ -1,5 +1,11 @@
 <div class="bowtie-graph">
-  <p *ngIf="hasPrivateBundle(tx)">{{ (stateService.orchardActivated$ | async) ? 'Orchard flow is private.' : 'Transaction flow is confidential.' }} See public inputs, outputs and net pool balance in transaction details.</p>
+  <p *ngIf="hasPrivateBundle(tx)">
+    @if (stateService.orchardActivated$ | async) {
+      <ng-container i18n="@@nito.orchard-flow">Orchard transfers are private. Transaction details show the public inputs, outputs and net pool movement.</ng-container>
+    } @else {
+      <ng-container i18n="@@nito.private-flow">Transfers are private. Transaction details show the public inputs, outputs and net pool movement.</ng-container>
+    }
+  </p>
   <svg
     *ngIf="inputs && outputs && !hasPrivateBundle(tx)"
     class="bowtie"

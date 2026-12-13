@@ -11753,6 +11753,190 @@
         <source>Past estimate</source>
         <target>Понад розрахунковий час</target>
       </trans-unit>
+      <trans-unit id="nito.pool-entry" datatype="html">
+        <source>Net entry into the private Orchard pool</source>
+        <target>Чистий приплив коштів до приватного пулу Orchard</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-exit" datatype="html">
+        <source>Net exit from the private Orchard pool</source>
+        <target>Чистий відплив коштів із приватного пулу Orchard</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-movement" datatype="html">
+        <source>Net private Orchard pool movement</source>
+        <target>Чиста зміна балансу приватного пулу Orchard</target>
+      </trans-unit>
+      <trans-unit id="nito.public-pool-flow" datatype="html">
+        <source>Public net pool flow</source>
+        <target>Публічний чистий потік коштів у пулі</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-movement-unavailable" datatype="html">
+        <source>Unavailable</source>
+        <target>Недоступно</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-notice" datatype="html">
+        <source>Orchard amounts and recipients are private. The public balance shows only the net flow between pools. The amount transferred privately is hidden.</source>
+        <target>Суми й отримувачі переказів Orchard приховані. Публічний баланс показує лише чистий потік коштів між пулами. Сума приватного переказу не розголошується.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-notice" datatype="html">
+        <source>Amounts and recipients are private. The public balance shows only the net flow between pools. The amount transferred privately is hidden.</source>
+        <target>Суми й отримувачі приховані. Публічний баланс показує лише чистий потік коштів між пулами. Сума приватного переказу не розголошується.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-incomplete" datatype="html">
+        <source>Orchard metadata is incomplete. Private flow and transaction classification are unavailable.</source>
+        <target>Метадані Orchard неповні. Дані про приватний потік коштів і класифікація транзакції недоступні.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-incomplete" datatype="html">
+        <source>Private transaction metadata is incomplete. Private flow and transaction classification are unavailable.</source>
+        <target>Метадані приватної транзакції неповні. Дані про приватний потік коштів і класифікація транзакції недоступні.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-flow" datatype="html">
+        <source>Orchard transfers are private. Transaction details show the public inputs, outputs and net pool movement.</source>
+        <target>Перекази Orchard приватні. У відомостях про транзакцію показано публічні входи, виходи й чисту зміну балансу пулу.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-flow" datatype="html">
+        <source>Transfers are private. Transaction details show the public inputs, outputs and net pool movement.</source>
+        <target>Перекази приватні. У відомостях про транзакцію показано публічні входи, виходи й чисту зміну балансу пулу.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-io" datatype="html">
+        <source>Orchard (private)</source>
+        <target>Orchard (приватно)</target>
+      </trans-unit>
+      <trans-unit id="nito.private" datatype="html">
+        <source>Private</source>
+        <target>Приватно</target>
+      </trans-unit>
+      <trans-unit id="nito.policy-vsize" datatype="html">
+        <source>Policy virtual size</source>
+        <target>Віртуальний розмір за правилами розрахунку комісій вузла</target>
+      </trans-unit>
+      <trans-unit id="nito.serialized-vsize" datatype="html">
+        <source>Serialized virtual size</source>
+        <target>Віртуальний розмір після серіалізації</target>
+      </trans-unit>
+      <trans-unit id="nito.transparent-total" datatype="html">
+        <source>Transparent output total</source>
+        <target>Сума прозорих виходів</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-badge" datatype="html">
+        <source>This transaction uses private Orchard actions.</source>
+        <target>У цій транзакції використано приватні операції Orchard.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-badge" datatype="html">
+        <source>This transaction contains confidential data.</source>
+        <target>Ця транзакція містить конфіденційні дані.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-address" datatype="html">
+        <source>Bech32x addresses have no public balance or transaction history.</source>
+        <target>Баланс та історія транзакцій адрес Bech32x не є загальнодоступними.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-address" datatype="html">
+        <source>Private addresses have no public balance or transaction history.</source>
+        <target>Баланс та історія транзакцій приватних адрес не є загальнодоступними.</target>
+      </trans-unit>
+      <trans-unit id="nito.core-block-rate" datatype="html">
+        <source>per serialized vB (Core block statistics)</source>
+        <target>за серіалізований vB (статистика блоків із Core)</target>
+      </trans-unit>
+      <trans-unit id="nito.unconfirmed" datatype="html">
+        <source>Unconfirmed</source>
+        <target>Не підтверджена</target>
+      </trans-unit>
+      <trans-unit id="nito.filters" datatype="html">
+        <source>Transaction filters</source>
+        <target>Фільтри транзакцій</target>
+      </trans-unit>
+      <trans-unit id="nito.private-decode" datatype="html">
+        <source>Decoding a private transaction requires a connection to Nito Core.</source>
+        <target>Для декодування приватної транзакції потрібне підключення до Nito Core.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-meta" datatype="html">
+        <source>Incomplete Orchard metadata</source>
+        <target>Неповні метадані Orchard</target>
+      </trans-unit>
+      <trans-unit id="nito.private-meta" datatype="html">
+        <source>Incomplete private transaction metadata</source>
+        <target>Неповні метадані приватної транзакції</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-hidden" datatype="html">
+        <source>Orchard transfers are private</source>
+        <target>Перекази Orchard приватні</target>
+      </trans-unit>
+      <trans-unit id="nito.private-hidden" datatype="html">
+        <source>Transaction data is confidential</source>
+        <target>Дані транзакції конфіденційні</target>
+      </trans-unit>
+      <trans-unit id="nito.unknown" datatype="html">
+        <source>Unknown</source>
+        <target>Невідомо</target>
+      </trans-unit>
+      <trans-unit id="fees-box.estimate-unavailable" datatype="html">
+        <source>Estimate unavailable</source>
+        <target>Оцінка недоступна</target>
+      </trans-unit>
+      <trans-unit id="mining.pool-summary-unavailable" datatype="html">
+        <source>Mining pool summary unavailable</source>
+        <target>Зведення про майнінговий пул недоступне</target>
+      </trans-unit>
+      <trans-unit id="fees-box.node-minimum" datatype="html">
+        <source>Minimum accepted by this node</source>
+        <target>Мінімум, який приймає цей вузол</target>
+      </trans-unit>
+      <trans-unit id="fees-box.syncing" datatype="html">
+        <source>Fee estimates are synchronizing.</source>
+        <target>Триває синхронізація оцінок комісій.</target>
+      </trans-unit>
+      <trans-unit id="fees-box.orchard-size" datatype="html">
+        <source>Orchard fee rates use a virtual size that includes the cost of proofs.</source>
+        <target>Ставки комісій Orchard обчислюються за віртуальним розміром, який враховує вартість доказів.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-label" datatype="html">
+        <source>Confirmed Nito supply</source>
+        <target>Підтверджений обсяг Nito</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-title" datatype="html">
+        <source>Nito supply</source>
+        <target>Обсяг Nito</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pool-transparent" datatype="html">
+        <source>Transparent</source>
+        <target>Прозорий</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-unavailable" datatype="html">
+        <source>Supply synchronizing</source>
+        <target>Синхронізація даних про обсяг</target>
+      </trans-unit>
+      <trans-unit id="footer.open-source-explorer" datatype="html">
+        <source>Open Source Nito Mempool Explorer</source>
+        <target>Оглядач мемпулу Nito з відкритим кодом</target>
+      </trans-unit>
+      <trans-unit id="bdee39e9f5079c9e2229d2f1143d89f376b44a94" datatype="html">
+        <source>Current NITO/<x id="INTERPOLATION" equiv-text="{{ currency }}"/></source>
+        <target>Поточний курс NITO/<x id="INTERPOLATION" equiv-text="{{ currency }}"/></target>
+      </trans-unit>
+      <trans-unit id="d02e28fa018af1929385d161cd172fff589eb402" datatype="html">
+        <source>Price history</source>
+        <target>Історія ціни</target>
+      </trans-unit>
+      <trans-unit id="nito.prevouts-missing" datatype="html">
+        <source>Previous outputs are unavailable. Some values, including the fee rate, cannot be calculated.</source>
+        <target>Попередні виходи недоступні. Деякі значення, зокрема ставку комісії, обчислити неможливо.</target>
+      </trans-unit>
+      <trans-unit id="nito.prevouts-error" datatype="html">
+        <source>Could not load previous outputs.</source>
+        <target>Не вдалося завантажити попередні виходи.</target>
+      </trans-unit>
+      <trans-unit id="nito.cpfp-error" datatype="html">
+        <source>Could not load CPFP data.</source>
+        <target>Не вдалося завантажити дані CPFP.</target>
+      </trans-unit>
+      <trans-unit id="nito.not-accepted" datatype="html">
+        <source>Core has not accepted this transaction.</source>
+        <target>Core не прийняв цю транзакцію.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pool-orchard" datatype="html">
+        <source>Orchard</source>
+        <target>Orchard</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

@@ -11728,6 +11728,190 @@
         <source>Past estimate</source>
         <target>სავარაუდო დრო გავიდა</target>
       </trans-unit>
+      <trans-unit id="nito.pool-entry" datatype="html">
+        <source>Net entry into the private Orchard pool</source>
+        <target>წმინდა შემოდინება Orchard-ის კერძო პულში</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-exit" datatype="html">
+        <source>Net exit from the private Orchard pool</source>
+        <target>წმინდა გადინება Orchard-ის კერძო პულიდან</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-movement" datatype="html">
+        <source>Net private Orchard pool movement</source>
+        <target>Orchard-ის კერძო პულის წმინდა ცვლილება</target>
+      </trans-unit>
+      <trans-unit id="nito.public-pool-flow" datatype="html">
+        <source>Public net pool flow</source>
+        <target>პულებს შორის საჯარო წმინდა ნაკადი</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-movement-unavailable" datatype="html">
+        <source>Unavailable</source>
+        <target>მიუწვდომელია</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-notice" datatype="html">
+        <source>Orchard amounts and recipients are private. The public balance shows only the net flow between pools. The amount transferred privately is hidden.</source>
+        <target>Orchard-ის გადარიცხვების თანხები და მიმღებები კონფიდენციალურია. საჯარო ბალანსი მხოლოდ პულებს შორის წმინდა ნაკადს აჩვენებს. კერძოდ გადარიცხული თანხა დაფარულია.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-notice" datatype="html">
+        <source>Amounts and recipients are private. The public balance shows only the net flow between pools. The amount transferred privately is hidden.</source>
+        <target>თანხები და მიმღებები კონფიდენციალურია. საჯარო ბალანსი მხოლოდ პულებს შორის წმინდა ნაკადს აჩვენებს. კერძოდ გადარიცხული თანხა დაფარულია.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-incomplete" datatype="html">
+        <source>Orchard metadata is incomplete. Private flow and transaction classification are unavailable.</source>
+        <target>Orchard-ის მეტამონაცემები არასრულია. კერძო ნაკადი და ტრანზაქციის ტიპი მიუწვდომელია.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-incomplete" datatype="html">
+        <source>Private transaction metadata is incomplete. Private flow and transaction classification are unavailable.</source>
+        <target>კერძო ტრანზაქციის მეტამონაცემები არასრულია. კერძო ნაკადი და ტრანზაქციის ტიპი მიუწვდომელია.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-flow" datatype="html">
+        <source>Orchard transfers are private. Transaction details show the public inputs, outputs and net pool movement.</source>
+        <target>Orchard-ის გადარიცხვები კონფიდენციალურია. ტრანზაქციის დეტალებში ჩანს საჯარო შესავლები, გამოსავლები და პულის წმინდა ცვლილება.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-flow" datatype="html">
+        <source>Transfers are private. Transaction details show the public inputs, outputs and net pool movement.</source>
+        <target>გადარიცხვები კონფიდენციალურია. ტრანზაქციის დეტალებში ჩანს საჯარო შესავლები, გამოსავლები და პულის წმინდა ცვლილება.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-io" datatype="html">
+        <source>Orchard (private)</source>
+        <target>Orchard (კერძო)</target>
+      </trans-unit>
+      <trans-unit id="nito.private" datatype="html">
+        <source>Private</source>
+        <target>კერძო</target>
+      </trans-unit>
+      <trans-unit id="nito.policy-vsize" datatype="html">
+        <source>Policy virtual size</source>
+        <target>საკომისიოს ვირტუალური ზომა</target>
+      </trans-unit>
+      <trans-unit id="nito.serialized-vsize" datatype="html">
+        <source>Serialized virtual size</source>
+        <target>სერიალიზებული ვირტუალური ზომა</target>
+      </trans-unit>
+      <trans-unit id="nito.transparent-total" datatype="html">
+        <source>Transparent output total</source>
+        <target>გამჭვირვალე გამოსავლების ჯამი</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-badge" datatype="html">
+        <source>This transaction uses private Orchard actions.</source>
+        <target>ეს ტრანზაქცია იყენებს Orchard-ის კერძო მოქმედებებს.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-badge" datatype="html">
+        <source>This transaction contains confidential data.</source>
+        <target>ეს ტრანზაქცია კონფიდენციალურ მონაცემებს შეიცავს.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-address" datatype="html">
+        <source>Bech32x addresses have no public balance or transaction history.</source>
+        <target>Bech32x მისამართების ბალანსი და ტრანზაქციების ისტორია საჯარო არ არის.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-address" datatype="html">
+        <source>Private addresses have no public balance or transaction history.</source>
+        <target>კერძო მისამართების ბალანსი და ტრანზაქციების ისტორია საჯარო არ არის.</target>
+      </trans-unit>
+      <trans-unit id="nito.core-block-rate" datatype="html">
+        <source>per serialized vB (Core block statistics)</source>
+        <target>სერიალიზებულ vB-ზე (Core-ის ბლოკის სტატისტიკა)</target>
+      </trans-unit>
+      <trans-unit id="nito.unconfirmed" datatype="html">
+        <source>Unconfirmed</source>
+        <target>დაუდასტურებელი</target>
+      </trans-unit>
+      <trans-unit id="nito.filters" datatype="html">
+        <source>Transaction filters</source>
+        <target>ტრანზაქციის ფილტრები</target>
+      </trans-unit>
+      <trans-unit id="nito.private-decode" datatype="html">
+        <source>Decoding a private transaction requires a connection to Nito Core.</source>
+        <target>კერძო ტრანზაქციის გასაშიფრად საჭიროა Nito Core-თან კავშირი.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-meta" datatype="html">
+        <source>Incomplete Orchard metadata</source>
+        <target>Orchard-ის არასრული მეტამონაცემები</target>
+      </trans-unit>
+      <trans-unit id="nito.private-meta" datatype="html">
+        <source>Incomplete private transaction metadata</source>
+        <target>კერძო ტრანზაქციის არასრული მეტამონაცემები</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-hidden" datatype="html">
+        <source>Orchard transfers are private</source>
+        <target>Orchard-ის გადარიცხვები კონფიდენციალურია</target>
+      </trans-unit>
+      <trans-unit id="nito.private-hidden" datatype="html">
+        <source>Transaction data is confidential</source>
+        <target>ტრანზაქციის მონაცემები კონფიდენციალურია</target>
+      </trans-unit>
+      <trans-unit id="nito.unknown" datatype="html">
+        <source>Unknown</source>
+        <target>უცნობია</target>
+      </trans-unit>
+      <trans-unit id="fees-box.estimate-unavailable" datatype="html">
+        <source>Estimate unavailable</source>
+        <target>შეფასება მიუწვდომელია</target>
+      </trans-unit>
+      <trans-unit id="mining.pool-summary-unavailable" datatype="html">
+        <source>Mining pool summary unavailable</source>
+        <target>მაინინგის პულის შეჯამება მიუწვდომელია</target>
+      </trans-unit>
+      <trans-unit id="fees-box.node-minimum" datatype="html">
+        <source>Minimum accepted by this node</source>
+        <target>ამ კვანძის მიერ მიღებული მინიმუმი</target>
+      </trans-unit>
+      <trans-unit id="fees-box.syncing" datatype="html">
+        <source>Fee estimates are synchronizing.</source>
+        <target>მიმდინარეობს საკომისიოს შეფასებების სინქრონიზაცია.</target>
+      </trans-unit>
+      <trans-unit id="fees-box.orchard-size" datatype="html">
+        <source>Orchard fee rates use a virtual size that includes the cost of proofs.</source>
+        <target>Orchard-ის საკომისიოს განაკვეთისთვის გამოყენებული ვირტუალური ზომა მტკიცებულებების ხარჯსაც მოიცავს.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-label" datatype="html">
+        <source>Confirmed Nito supply</source>
+        <target>Nito-ს დადასტურებული მიწოდება</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-title" datatype="html">
+        <source>Nito supply</source>
+        <target>Nito-ს მიწოდება</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pool-transparent" datatype="html">
+        <source>Transparent</source>
+        <target>გამჭვირვალე</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-unavailable" datatype="html">
+        <source>Supply synchronizing</source>
+        <target>მიწოდების სინქრონიზაცია</target>
+      </trans-unit>
+      <trans-unit id="footer.open-source-explorer" datatype="html">
+        <source>Open Source Nito Mempool Explorer</source>
+        <target>ღია კოდის Nito Mempool Explorer</target>
+      </trans-unit>
+      <trans-unit id="bdee39e9f5079c9e2229d2f1143d89f376b44a94" datatype="html">
+        <source>Current NITO/<x id="INTERPOLATION" equiv-text="{{ currency }}"/></source>
+        <target>NITO/<x id="INTERPOLATION" equiv-text="{{ currency }}"/> კურსი</target>
+      </trans-unit>
+      <trans-unit id="d02e28fa018af1929385d161cd172fff589eb402" datatype="html">
+        <source>Price history</source>
+        <target>ფასის ისტორია</target>
+      </trans-unit>
+      <trans-unit id="nito.prevouts-missing" datatype="html">
+        <source>Previous outputs are unavailable. Some values, including the fee rate, cannot be calculated.</source>
+        <target>წინა გამოსავლები მიუწვდომელია. ზოგიერთი მნიშვნელობის, მათ შორის საკომისიოს განაკვეთის, გამოთვლა შეუძლებელია.</target>
+      </trans-unit>
+      <trans-unit id="nito.prevouts-error" datatype="html">
+        <source>Could not load previous outputs.</source>
+        <target>წინა გამოსავლები ვერ ჩაიტვირთა.</target>
+      </trans-unit>
+      <trans-unit id="nito.cpfp-error" datatype="html">
+        <source>Could not load CPFP data.</source>
+        <target>CPFP მონაცემები ვერ ჩაიტვირთა.</target>
+      </trans-unit>
+      <trans-unit id="nito.not-accepted" datatype="html">
+        <source>Core has not accepted this transaction.</source>
+        <target>Core-მა ეს ტრანზაქცია არ მიიღო.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pool-orchard" datatype="html">
+        <source>Orchard</source>
+        <target>Orchard</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

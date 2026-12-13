@@ -141,7 +141,7 @@
       <tr *ngIf="block.extras?.medianFee != undefined">
         <td class="td-width" i18n="block.median-fee">Median fee</td>
         <td>~<app-fee-rate [fee]="block.extras?.medianFee" rounding="1.0-0"></app-fee-rate>
-          <small *ngIf="stateService.backend === 'electrum'"> per serialized vB (Core block statistics)</small>
+          <small *ngIf="stateService.backend === 'electrum'">&ngsp;<ng-container i18n="@@nito.core-block-rate">per serialized vB (Core block statistics)</ng-container></small>
           <span class="fiat" *ngIf="stateService.backend !== 'electrum'">
             <app-fiat [blockConversion]="blockConversion" [value]="block.extras?.medianFee * 140" digitsInfo="1.2-2"
               i18n-ngbTooltip="Transaction fee tooltip" ngbTooltip="Based on average native segwit transaction of 140 vBytes"

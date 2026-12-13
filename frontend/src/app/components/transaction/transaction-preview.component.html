@@ -28,7 +28,7 @@
     <span class="field col-sm-4 text-right">
       <span class="label" i18n="transaction.fee|Transaction fee">Fee</span>&ngsp;
       @if (hasPrivateBundle(tx)) {
-        <span class="text-nowrap">{{ money.compare(tx.fee, 0) >= 0 ? money.coins(tx.fee) + ' NITO' : 'Unknown' }}</span>
+        <span class="text-nowrap">@if (money.compare(tx.fee, 0) >= 0) { {{ tx.fee | nitoAmount }} NITO } @else { <ng-container i18n="@@nito.unknown">Unknown</ng-container> }</span>
       } @else {
         {{ tx.fee | nitoAmount:'1.0-0':0 }} <span class="symbol">nitoshis</span>
       }

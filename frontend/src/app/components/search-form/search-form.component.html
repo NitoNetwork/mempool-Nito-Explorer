@@ -10,7 +10,7 @@
       </button>
     </div>
   </div>
-<p *ngIf="privateAddressNotice" role="status">{{ (stateService.orchardActivated$ | async) ? 'Bech32x addresses' : 'Private addresses' }} have no public balance or transaction history.</p>
+<p *ngIf="privateAddressNotice" role="status">@if (stateService.orchardActivated$ | async) { <ng-container i18n="@@nito.orchard-address">Bech32x addresses have no public balance or transaction history.</ng-container> } @else { <ng-container i18n="@@nito.private-address">Private addresses have no public balance or transaction history.</ng-container> }</p>
 </form>
 
 <ng-template #searchLoading>

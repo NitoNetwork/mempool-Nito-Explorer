@@ -1,4 +1,4 @@
-import { Pipe, PipeTransform } from '@angular/core';
+import { Inject, LOCALE_ID, Pipe, PipeTransform } from '@angular/core';
 import { money, Nitoshi } from '../nito-money';
 
 interface PoolTransaction {
@@ -42,6 +42,8 @@ function poolMovement(tx: PoolTransaction): bigint | null {
 
 @Pipe({ name: 'nitoPoolMovement', standalone: false })
 export class NitoPoolMovementPipe implements PipeTransform {
+  constructor(@Inject(LOCALE_ID) private readonly locale: string = 'en-US') {}
+
   transform(tx: PoolTransaction | null | undefined, orchardActivated: boolean | null): { label: string; value: string } | null {
     if (!(tx?.has_private_bundle || tx?.private_bundle || tx?.private_metadata_status === 'incomplete')) {
       return null;
@@ -55,9 +57,11 @@ export class NitoPoolMovementPipe implements PipeTransform {
     } else if (movement < 0n) {
       label = $localize`:@@nito.pool-exit:Net exit from the private Orchard pool`;
     }
-    const value = movement == null
-      ? $localize`:@@nito.pool-movement-unavailable:Unavailable`
-      : money.coins(movement < 0n ? -movement : movement) + ' NITO';
-    return { label, value };
+    if (movement == null) {
+      return { label, value: $localize`:@@nito.pool-movement-unavailable:Unavailable` };
+    }
+    const magnitude = movement < 0n ? -movement : movement;
+    const amount = this.locale === 'en-US' ? money.coins(magnitude) : money.format(magnitude, this.locale);
+    return { label, value: amount + ' NITO' };
   }
 }

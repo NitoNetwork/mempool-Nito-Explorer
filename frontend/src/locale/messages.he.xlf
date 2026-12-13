@@ -11769,6 +11769,190 @@
         <source>Past estimate</source>
         <target>מעבר לזמן המשוער</target>
       </trans-unit>
+      <trans-unit id="nito.pool-entry" datatype="html">
+        <source>Net entry into the private Orchard pool</source>
+        <target>כניסה נטו למאגר הפרטי של Orchard</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-exit" datatype="html">
+        <source>Net exit from the private Orchard pool</source>
+        <target>יציאה נטו מהמאגר הפרטי של Orchard</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-movement" datatype="html">
+        <source>Net private Orchard pool movement</source>
+        <target>תנועה נטו במאגר הפרטי של Orchard</target>
+      </trans-unit>
+      <trans-unit id="nito.public-pool-flow" datatype="html">
+        <source>Public net pool flow</source>
+        <target>תזרים נטו גלוי לציבור במאגר</target>
+      </trans-unit>
+      <trans-unit id="nito.pool-movement-unavailable" datatype="html">
+        <source>Unavailable</source>
+        <target>לא זמין</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-notice" datatype="html">
+        <source>Orchard amounts and recipients are private. The public balance shows only the net flow between pools. The amount transferred privately is hidden.</source>
+        <target>הסכומים והנמענים ב־Orchard חסויים. היתרה הגלויה לציבור מציגה רק את התזרים נטו בין המאגרים. הסכום שהועבר באופן פרטי מוסתר.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-notice" datatype="html">
+        <source>Amounts and recipients are private. The public balance shows only the net flow between pools. The amount transferred privately is hidden.</source>
+        <target>הסכומים והנמענים חסויים. היתרה הגלויה לציבור מציגה רק את התזרים נטו בין המאגרים. הסכום שהועבר באופן פרטי מוסתר.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-incomplete" datatype="html">
+        <source>Orchard metadata is incomplete. Private flow and transaction classification are unavailable.</source>
+        <target>המטא־נתונים של Orchard חלקיים. אין מידע זמין על התזרים הפרטי ועל סיווג העסקה.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-incomplete" datatype="html">
+        <source>Private transaction metadata is incomplete. Private flow and transaction classification are unavailable.</source>
+        <target>המטא־נתונים של העסקה הפרטית חלקיים. אין מידע זמין על התזרים הפרטי ועל סיווג העסקה.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-flow" datatype="html">
+        <source>Orchard transfers are private. Transaction details show the public inputs, outputs and net pool movement.</source>
+        <target>ההעברות ב־Orchard פרטיות. פרטי העסקה מציגים את הקלטים והפלטים הגלויים לציבור ואת התנועה נטו במאגר.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-flow" datatype="html">
+        <source>Transfers are private. Transaction details show the public inputs, outputs and net pool movement.</source>
+        <target>ההעברות פרטיות. פרטי העסקה מציגים את הקלטים והפלטים הגלויים לציבור ואת התנועה נטו במאגר.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-io" datatype="html">
+        <source>Orchard (private)</source>
+        <target>Orchard (פרטי)</target>
+      </trans-unit>
+      <trans-unit id="nito.private" datatype="html">
+        <source>Private</source>
+        <target>פרטי</target>
+      </trans-unit>
+      <trans-unit id="nito.policy-vsize" datatype="html">
+        <source>Policy virtual size</source>
+        <target>גודל וירטואלי לפי מדיניות העמלות</target>
+      </trans-unit>
+      <trans-unit id="nito.serialized-vsize" datatype="html">
+        <source>Serialized virtual size</source>
+        <target>גודל וירטואלי לאחר סריאליזציה</target>
+      </trans-unit>
+      <trans-unit id="nito.transparent-total" datatype="html">
+        <source>Transparent output total</source>
+        <target>סך הפלטים השקופים</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-badge" datatype="html">
+        <source>This transaction uses private Orchard actions.</source>
+        <target>עסקה זו משתמשת בפעולות פרטיות של Orchard.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-badge" datatype="html">
+        <source>This transaction contains confidential data.</source>
+        <target>עסקה זו מכילה נתונים חסויים.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-address" datatype="html">
+        <source>Bech32x addresses have no public balance or transaction history.</source>
+        <target>היתרה והיסטוריית העסקאות של כתובות Bech32x אינן גלויות לציבור.</target>
+      </trans-unit>
+      <trans-unit id="nito.private-address" datatype="html">
+        <source>Private addresses have no public balance or transaction history.</source>
+        <target>היתרה והיסטוריית העסקאות של כתובות פרטיות אינן גלויות לציבור.</target>
+      </trans-unit>
+      <trans-unit id="nito.core-block-rate" datatype="html">
+        <source>per serialized vB (Core block statistics)</source>
+        <target>לכל vB לאחר סריאליזציה (נתוני הבלוקים של Core)</target>
+      </trans-unit>
+      <trans-unit id="nito.unconfirmed" datatype="html">
+        <source>Unconfirmed</source>
+        <target>טרם אושרה</target>
+      </trans-unit>
+      <trans-unit id="nito.filters" datatype="html">
+        <source>Transaction filters</source>
+        <target>מסנני עסקאות</target>
+      </trans-unit>
+      <trans-unit id="nito.private-decode" datatype="html">
+        <source>Decoding a private transaction requires a connection to Nito Core.</source>
+        <target>פענוח עסקה פרטית דורש חיבור ל־Nito Core.</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-meta" datatype="html">
+        <source>Incomplete Orchard metadata</source>
+        <target>מטא־נתונים חלקיים של Orchard</target>
+      </trans-unit>
+      <trans-unit id="nito.private-meta" datatype="html">
+        <source>Incomplete private transaction metadata</source>
+        <target>מטא־נתונים חלקיים של עסקה פרטית</target>
+      </trans-unit>
+      <trans-unit id="nito.orchard-hidden" datatype="html">
+        <source>Orchard transfers are private</source>
+        <target>ההעברות ב־Orchard פרטיות</target>
+      </trans-unit>
+      <trans-unit id="nito.private-hidden" datatype="html">
+        <source>Transaction data is confidential</source>
+        <target>נתוני העסקה חסויים</target>
+      </trans-unit>
+      <trans-unit id="nito.unknown" datatype="html">
+        <source>Unknown</source>
+        <target>לא ידוע</target>
+      </trans-unit>
+      <trans-unit id="fees-box.estimate-unavailable" datatype="html">
+        <source>Estimate unavailable</source>
+        <target>אין אומדן זמין</target>
+      </trans-unit>
+      <trans-unit id="mining.pool-summary-unavailable" datatype="html">
+        <source>Mining pool summary unavailable</source>
+        <target>סיכום מאגר הכרייה אינו זמין</target>
+      </trans-unit>
+      <trans-unit id="fees-box.node-minimum" datatype="html">
+        <source>Minimum accepted by this node</source>
+        <target>התעריף המזערי שצומת זה מקבל</target>
+      </trans-unit>
+      <trans-unit id="fees-box.syncing" datatype="html">
+        <source>Fee estimates are synchronizing.</source>
+        <target>אומדני העמלות מסתנכרנים כעת.</target>
+      </trans-unit>
+      <trans-unit id="fees-box.orchard-size" datatype="html">
+        <source>Orchard fee rates use a virtual size that includes the cost of proofs.</source>
+        <target>תעריפי העמלות של Orchard מחושבים לפי גודל וירטואלי שכולל את עלות ההוכחות.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-label" datatype="html">
+        <source>Confirmed Nito supply</source>
+        <target>היצע Nito מאושר</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-title" datatype="html">
+        <source>Nito supply</source>
+        <target>היצע Nito</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pool-transparent" datatype="html">
+        <source>Transparent</source>
+        <target>שקוף</target>
+      </trans-unit>
+      <trans-unit id="dashboard.confirmed-pools-unavailable" datatype="html">
+        <source>Supply synchronizing</source>
+        <target>נתוני ההיצע מסתנכרנים</target>
+      </trans-unit>
+      <trans-unit id="footer.open-source-explorer" datatype="html">
+        <source>Open Source Nito Mempool Explorer</source>
+        <target>סייר הממפול של Nito בקוד פתוח</target>
+      </trans-unit>
+      <trans-unit id="bdee39e9f5079c9e2229d2f1143d89f376b44a94" datatype="html">
+        <source>Current NITO/<x id="INTERPOLATION" equiv-text="{{ currency }}"/></source>
+        <target>שער NITO/<x id="INTERPOLATION" equiv-text="{{ currency }}"/> נוכחי</target>
+      </trans-unit>
+      <trans-unit id="d02e28fa018af1929385d161cd172fff589eb402" datatype="html">
+        <source>Price history</source>
+        <target>היסטוריית מחירים</target>
+      </trans-unit>
+      <trans-unit id="nito.prevouts-missing" datatype="html">
+        <source>Previous outputs are unavailable. Some values, including the fee rate, cannot be calculated.</source>
+        <target>הפלטים הקודמים אינם זמינים. לא ניתן לחשב חלק מהערכים, כולל תעריף העמלה.</target>
+      </trans-unit>
+      <trans-unit id="nito.prevouts-error" datatype="html">
+        <source>Could not load previous outputs.</source>
+        <target>טעינת הפלטים הקודמים נכשלה.</target>
+      </trans-unit>
+      <trans-unit id="nito.cpfp-error" datatype="html">
+        <source>Could not load CPFP data.</source>
+        <target>טעינת נתוני CPFP נכשלה.</target>
+      </trans-unit>
+      <trans-unit id="nito.not-accepted" datatype="html">
+        <source>Core has not accepted this transaction.</source>
+        <target>Core לא קיבל את העסקה הזו.</target>
+      </trans-unit>
+      <trans-unit id="dashboard.pool-orchard" datatype="html">
+        <source>Orchard</source>
+        <target>Orchard</target>
+      </trans-unit>
       </body>
   </file>
 </xliff>

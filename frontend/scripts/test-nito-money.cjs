@@ -59,6 +59,7 @@ assert.throws(() => money.fromCoins('0.000000001'), /Sub-nitoshi/);
 
 const { NitoPoolMovementPipe } = load('src/app/shared/pipes/nito-pool-movement.pipe.ts');
 const describePoolMovement = new NitoPoolMovementPipe();
+const frenchPoolMovement = new NitoPoolMovementPipe('fr');
 const privatePoolTx = (value_balance, inputs, outputs, confirmed = true) => ({
   has_private_bundle: true, private_bundle: { value_balance }, private_metadata_status: 'complete',
   vin: inputs.map(value => ({ prevout: { value } })), vout: outputs.map(value => ({ value })),
@@ -66,6 +67,8 @@ const privatePoolTx = (value_balance, inputs, outputs, confirmed = true) => ({
 });
 for (const confirmed of [false, true]) {
   const entry = privatePoolTx('-3998.99986000', ['399900000000'], [], confirmed);
+  assert.equal(frenchPoolMovement.transform(entry, true).value.replace(/\s/g, ''), '3998,99986000NITO');
+  assert.equal(frenchPoolMovement.transform(privatePoolTx('0.00014000', [], [], confirmed), true).value, '0,00014000 NITO');
   assert.deepEqual(describePoolMovement.transform(entry, true), {
     label: 'Net entry into the private Orchard pool', value: '3998.99986000 NITO',
   });

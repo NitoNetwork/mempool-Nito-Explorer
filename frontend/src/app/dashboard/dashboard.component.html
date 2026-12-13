@@ -171,7 +171,7 @@
                 @if (movement) {
                   <td class="table-cell-satoshis"><ng-container *ngTemplateOutlet="poolMovement"></ng-container></td>
                   <td class="table-cell-fiat" *ngIf="(network$ | async) === ''"></td>
-                  <td class="table-cell-fees">{{ money.compare(transaction.fee, 0) >= 0 ? money.coins(transaction.fee) + ' NITO' : 'Unknown' }}</td>
+                  <td class="table-cell-fees">@if (money.compare(transaction.fee, 0) >= 0) { {{ transaction.fee | nitoAmount }} NITO } @else { <ng-container i18n="@@nito.unknown">Unknown</ng-container> }</td>
                 } @else {
                   <td class="table-cell-satoshis"><app-amount *ngIf="(network$ | async) !== 'liquidtestnet'; else liquidAmount" [satoshis]="transaction.value" digitsInfo="1.2-4" [noFiat]="true"></app-amount><ng-template #liquidAmount i18n="shared.confidential">Confidential</ng-template></td>
                   <td class="table-cell-fiat" *ngIf="(network$ | async) === ''" ><app-fiat [value]="transaction.value" digitsInfo="1.0-0"></app-fiat></td>

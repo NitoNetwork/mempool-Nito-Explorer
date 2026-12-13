@@ -65,16 +65,16 @@
     @if (!hasPrevouts && !transaction?.has_private_bundle) {
       <div class="alert alert-mempool">
         @if (offlineMode) {
-          <span><strong>Missing prevouts are not loaded. Some fields like fee rate cannot be calculated.</strong></span>
+          <span><strong i18n="@@nito.prevouts-missing">Previous outputs are unavailable. Some values, including the fee rate, cannot be calculated.</strong></span>
         } @else {
-          <span><strong>Error loading missing prevouts</strong>. {{ (errorPrevouts ? 'Reason: ' + errorPrevouts : '') | nitoActivationText:(stateService.orchardActivated$ | async) }}</span>
+          <span><strong i18n="@@nito.prevouts-error">Could not load previous outputs.</strong> {{ errorPrevouts | nitoActivationText:(stateService.orchardActivated$ | async) }}</span>
         }
       </div>
     }
 
     @if (errorCpfpInfo) {
       <div class="alert alert-mempool">
-        <span><strong>Error loading CPFP data</strong>. Reason: {{ errorCpfpInfo | nitoActivationText:(stateService.orchardActivated$ | async) }}</span>
+        <span><strong i18n="@@nito.cpfp-error">Could not load CPFP data.</strong> {{ errorCpfpInfo | nitoActivationText:(stateService.orchardActivated$ | async) }}</span>
       </div>
     }
 

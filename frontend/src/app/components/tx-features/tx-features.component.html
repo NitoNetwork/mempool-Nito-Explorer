@@ -29,4 +29,10 @@
 <ng-template #rbfDisabled><span class="badge badge-danger mr-1" i18n-ngbTooltip="RBF disabled tooltip" ngbTooltip="This transaction does NOT support Replace-By-Fee (RBF) and cannot be fee bumped using this method" placement="bottom"><del i18n="tx-features.tag.rbf|RBF">RBF</del></span></ng-template>
 </ng-template>
 
-<span *ngIf="hasPrivateBundle" class="badge badge-success mr-1" [ngbTooltip]="(stateService.orchardActivated$ | async) ? 'This transaction uses Orchard private actions' : 'This transaction contains confidential data'" placement="bottom">{{ (stateService.orchardActivated$ | async) ? 'Orchard' : 'Private' }}</span>
+@if (hasPrivateBundle) {
+  @if (stateService.orchardActivated$ | async) {
+    <span class="badge badge-success mr-1" i18n-ngbTooltip="@@nito.orchard-badge" ngbTooltip="This transaction uses private Orchard actions." placement="bottom">Orchard</span>
+  } @else {
+    <span class="badge badge-success mr-1" i18n-ngbTooltip="@@nito.private-badge" ngbTooltip="This transaction contains confidential data." placement="bottom" i18n="@@nito.private">Private</span>
+  }
+}

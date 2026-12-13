@@ -8,8 +8,8 @@
 >
   <table class="table-fixed">
     <tbody>
-      <tr *ngIf="privateState === 'incomplete'"><td colspan="2">{{ (stateService.orchardActivated$ | async) ? 'Orchard' : 'Private transaction' }} metadata incomplete</td></tr>
-      <tr *ngIf="privateState === 'complete'"><td colspan="2">{{ (stateService.orchardActivated$ | async) ? 'Orchard transfers are private' : 'Transaction data is confidential' }}</td></tr>
+      <tr *ngIf="privateState === 'incomplete'"><td colspan="2">@if (stateService.orchardActivated$ | async) { <ng-container i18n="@@nito.orchard-meta">Incomplete Orchard metadata</ng-container> } @else { <ng-container i18n="@@nito.private-meta">Incomplete private transaction metadata</ng-container> }</td></tr>
+      <tr *ngIf="privateState === 'complete'"><td colspan="2">@if (stateService.orchardActivated$ | async) { <ng-container i18n="@@nito.orchard-hidden">Orchard transfers are private</ng-container> } @else { <ng-container i18n="@@nito.private-hidden">Transaction data is confidential</ng-container> }</td></tr>
       <tr>
         <td class="label" i18n="shared.transaction">Transaction</td>
         <td class="value">
@@ -37,17 +37,17 @@
         </ng-container>
       </tr>
       <tr>
-        <td class="label" >Transparent output total</td>
+        <td class="label" i18n="@@nito.transparent-total">Transparent output total</td>
         <td class="value"><app-amount [blockConversion]="blockConversion" [satoshis]="value" [noFiat]="true"></app-amount></td>
       </tr>
       <tr>
         <td class="label" i18n="transaction.fee|Transaction fee">Fee</td>
-        <td class="value">@if (money.compare(fee, 0) >= 0) { {{ fee | nitoAmount:'1.0-0':0 }} nitoshi } @else { Unknown }</td>
+        <td class="value">@if (money.compare(fee, 0) >= 0) { {{ fee | nitoAmount:'1.0-0':0 }} nitoshi } @else { <ng-container i18n="@@nito.unknown">Unknown</ng-container> }</td>
       </tr>
       <tr>
         <td class="label" i18n="transaction.fee-rate|Transaction fee rate">Fee rate</td>
         <td class="value">
-          @if (feeRate >= 0) { <app-fee-rate [fee]="feeRate"></app-fee-rate> } @else { Unknown }
+          @if (feeRate >= 0) { <app-fee-rate [fee]="feeRate"></app-fee-rate> } @else { <ng-container i18n="@@nito.unknown">Unknown</ng-container> }
         </td>
       </tr>
       <tr *ngIf="hasEffectiveRate && effectiveRate != null">
@@ -58,12 +58,12 @@
         </td>
       </tr>
       <tr *only-vsize>
-        <td class="label">{{ policySize ? 'Policy virtual size' : 'Serialized virtual size' }}</td>
+        <td class="label">@if (policySize) { <ng-container i18n="@@nito.policy-vsize">Policy virtual size</ng-container> } @else { <ng-container i18n="@@nito.serialized-vsize">Serialized virtual size</ng-container> }</td>
         <td class="value" [innerHTML]="'&lrm;' + (vsize | vbytes: 2)"></td>
       </tr>
       <tr *only-weight>
         <td class="label" i18n="transaction.weight|Transaction Weight">Weight</td>
-        <td class="value">{{ weight == null ? 'Unknown' : (weight | wuBytes: 2) }}</td>
+        <td class="value">@if (weight == null) { <ng-container i18n="@@nito.unknown">Unknown</ng-container> } @else { {{ weight | wuBytes: 2 }} }</td>
       </tr>
       <tr *ngIf="auditEnabled && tx && tx.status && tx.status.length">
         <td class="label" i18n="transaction.audit-status">Audit status</td>

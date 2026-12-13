@@ -14,7 +14,7 @@
   </div>
 
   <div class="header-bg box" [attr.data-cy]="'tx-' + i">
-    <p *ngIf="tx.private_metadata_status === 'incomplete'" role="status">{{ (stateService.orchardActivated$ | async) ? 'Orchard' : 'Private transaction' }} metadata incomplete; private flow unavailable.</p>
+    <p *ngIf="tx.private_metadata_status === 'incomplete'" role="status">@if (stateService.orchardActivated$ | async) { <ng-container i18n="@@nito.orchard-incomplete">Orchard metadata is incomplete. Private flow and transaction classification are unavailable.</ng-container> } @else { <ng-container i18n="@@nito.private-incomplete">Private transaction metadata is incomplete. Private flow and transaction classification are unavailable.</ng-container> }</p>
     @if (!transactionPage || txPreview) {
       @if (tx | nitoPoolMovement:(stateService.orchardActivated$ | async); as movement) {
         <p class="nito-pool-movement"><span>{{ movement.label }}</span>&ngsp;<strong class="text-nowrap">{{ movement.value }}</strong></p>
@@ -41,7 +41,7 @@
                 <td class="sig-td"></td>
               }
               <td class="address-cell">
-                <span>{{ (stateService.orchardActivated$ | async) ? 'Orchard (private)' : 'Private' }}</span>
+                <span>@if (stateService.orchardActivated$ | async) { <ng-container i18n="@@nito.orchard-io">Orchard (private)</ng-container> } @else { <ng-container i18n="@@nito.private">Private</ng-container> }</span>
               </td>
               <td class="text-right nowrap amount">
                 <span class="grey" i18n="shared.confidential">Confidential</span>
@@ -514,7 +514,7 @@
             </ng-template>
             <tr *ngIf="hasPrivateOutput(tx)">
               <td class="address-cell">
-                <span>{{ (stateService.orchardActivated$ | async) ? 'Orchard (private)' : 'Private' }}</span>
+                <span>@if (stateService.orchardActivated$ | async) { <ng-container i18n="@@nito.orchard-io">Orchard (private)</ng-container> } @else { <ng-container i18n="@@nito.private">Private</ng-container> }</span>
               </td>
               <td class="text-right nowrap amount">
                 <span class="grey" i18n="shared.confidential">Confidential</span>
@@ -545,7 +545,7 @@
       <div class="float-left mt-2-5" *ngIf="!transactionPage && !tx.vin[0]?.is_coinbase && money.compare(tx.fee, -1) !== 0">
         <app-fee-rate [fee]="money.feeRate(tx)"></app-fee-rate>
         @if (hasPrivateBundle(tx)) {
-          <span class="text-nowrap">&nbsp;&ndash; <span i18n="transaction.fee|Transaction fee">Fee</span>&ngsp;{{ money.coins(tx.fee) }} NITO</span>
+          <span class="text-nowrap">&nbsp;&ndash; <span i18n="transaction.fee|Transaction fee">Fee</span>&ngsp;{{ tx.fee | nitoAmount }} NITO</span>
         } @else {
           <span class="d-none d-sm-inline-block">&nbsp;&ndash; {{ tx.fee | nitoAmount:'1.0-0':0 }} <span class="symbol"
               >nitoshis</span> <span class="fiat"><app-fiat [blockConversion]="tx.price" [value]="tx.fee"></app-fiat></span></span>

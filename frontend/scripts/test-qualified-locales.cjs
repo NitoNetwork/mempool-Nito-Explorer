@@ -27,6 +27,16 @@ function unitText(unit, tag) {
   return match ? match[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
 }
 
+// Community messages can fall back to English. Require complete coverage of the
+// Nito-specific transaction, supply, fee and pool messages we publish.
+const sourceCatalog = fs.readFileSync(path.join(root, 'src/locale/messages.xlf'), 'utf8');
+const requiredIds = new Set([...sourceCatalog.matchAll(/<trans-unit\b[^>]*\bid="((?:nito|dashboard|fees-box)\.[\w.-]+|footer\.open-source-explorer|mining\.pool-summary-unavailable)"/g)]
+  .map(match => match[1]));
+assert.ok(requiredIds.has('nito.pool-exit') && requiredIds.has('nito.policy-vsize'), 'Nito source translations missing');
+const priceId = 'bdee39e9f5079c9e2229d2f1143d89f376b44a94';
+requiredIds.add(priceId);
+requiredIds.add('d02e28fa018af1929385d161cd172fff589eb402'); // Price history
+
 const summaries = [];
 for (const locale of publicLocales) {
   if (locale === sourceLocale) {
@@ -45,6 +55,20 @@ for (const locale of publicLocales) {
   const ids = units.map(match => /\bid="([^"]+)"/.exec(match[1])?.[1]).filter(Boolean);
   assert.ok(units.length >= 800, `Locale ${locale} has unexpectedly little inherited coverage (${units.length} units)`);
   assert.equal(new Set(ids).size, ids.length, `Locale ${locale} contains duplicate translation identifiers`);
+
+  const byId = new Map(units.map((match, index) => [ids[index], match[2]]));
+  for (const id of requiredIds) {
+    const unit = byId.get(id) || '';
+    const target = unitText(unit, 'target');
+    assert.ok(target, `${locale} is missing the translation for ${id}`);
+    for (const name of ['Orchard', 'Bech32x']) {
+      assert.equal(target.includes(name), unitText(unit, 'source').includes(name),
+        `${locale} must preserve the network-specific term ${name} in ${id}`);
+    }
+    if (id === priceId) {
+      assert.match(unit, /<target\b[^>]*>[^<]*<x id="INTERPOLATION"/, `${locale} is missing the price currency`);
+    }
+  }
 
   const mismatches = [];
   for (const match of units) {
