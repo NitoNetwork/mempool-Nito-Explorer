@@ -484,24 +484,6 @@ export class TransactionsListComponent implements OnInit, OnChanges, OnDestroy {
     return tx.vout.some((v: any) => v.value === undefined);
   }
 
-  hasPrivateBundle(tx: Transaction): boolean {
-    return !!tx?.has_private_bundle || !!tx?.private_bundle;
-  }
-
-  hasPrivateInput(tx: Transaction): boolean {
-    if (!this.hasPrivateBundle(tx)) {
-      return false;
-    }
-    return true; // The net balance cannot reveal private recipients or spend volume.
-  }
-
-  hasPrivateOutput(tx: Transaction): boolean {
-    if (!this.hasPrivateBundle(tx)) {
-      return false;
-    }
-    return true; // The net balance cannot reveal private recipients or spend volume.
-  }
-
   maskTransparentOutputsForPrivateRecipient(tx: Transaction): boolean {
     return false; // Transparent outputs remain public, including change and mixed transfers.
   }

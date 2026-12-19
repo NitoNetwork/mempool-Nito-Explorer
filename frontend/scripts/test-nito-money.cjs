@@ -66,26 +66,39 @@ const privatePoolTx = (value_balance, inputs, outputs, confirmed = true) => ({
   fee: '14000', status: { confirmed },
 });
 for (const confirmed of [false, true]) {
+  // Testnet block 754: both Orchard flags are enabled, but only the net deposit is public.
+  const shielding = privatePoolTx('-1.00000000', ['200000000'], ['99986000'], confirmed);
+  Object.assign(shielding.private_bundle, { flags: 3, actions: 2 });
+  assert.deepEqual(describePoolMovement.transform(shielding, true), {
+    label: 'Net entry into the private Orchard pool', value: '1.00000000 NITO', nitoshis: '100000000', side: 'output',
+  });
+  const incomplete = describePoolMovement.transform({ ...shielding, private_metadata_status: 'incomplete' }, true);
+  assert.equal(incomplete.value, 'Unavailable');
+  assert.equal(incomplete.side, null);
+
   const entry = privatePoolTx('-3998.99986000', ['399900000000'], [], confirmed);
   assert.equal(frenchPoolMovement.transform(entry, true).value.replace(/\s/g, ''), '3998,99986000NITO');
   assert.equal(frenchPoolMovement.transform(privatePoolTx('0.00014000', [], [], confirmed), true).value, '0,00014000 NITO');
   assert.deepEqual(describePoolMovement.transform(entry, true), {
-    label: 'Net entry into the private Orchard pool', value: '3998.99986000 NITO',
+    label: 'Net entry into the private Orchard pool', value: '3998.99986000 NITO', nitoshis: '399899986000', side: 'output',
   });
   assert.deepEqual(describePoolMovement.transform(entry, false), {
-    label: 'Public net pool flow', value: '3998.99986000 NITO',
+    label: 'Public net pool flow', value: '3998.99986000 NITO', nitoshis: '399899986000', side: 'output',
   });
   assert.deepEqual(describePoolMovement.transform(privatePoolTx('2000.00014000', [], ['200000000000'], confirmed), true), {
-    label: 'Net exit from the private Orchard pool', value: '2000.00014000 NITO',
+    label: 'Net exit from the private Orchard pool', value: '2000.00014000 NITO', nitoshis: '200000014000', side: 'input',
   });
   assert.deepEqual(describePoolMovement.transform(privatePoolTx('0.00014000', [], [], confirmed), true), {
-    label: 'Net exit from the private Orchard pool', value: '0.00014000 NITO',
+    label: 'Net exit from the private Orchard pool', value: '0.00014000 NITO', nitoshis: '14000', side: 'input',
   });
   assert.deepEqual(describePoolMovement.transform(privatePoolTx('0.00000000', ['14000'], [], confirmed), true), {
-    label: 'Net private Orchard pool movement', value: '0.00000000 NITO',
+    label: 'Net private Orchard pool movement', value: '0.00000000 NITO', nitoshis: '0', side: null,
   });
   for (const balance of [undefined, 'invalid', '0.000000001', '1284565890.00000001', '0.00013000']) {
-    assert.equal(describePoolMovement.transform(privatePoolTx(balance, [], [], confirmed), true).value, 'Unavailable');
+    const unavailable = describePoolMovement.transform(privatePoolTx(balance, [], [], confirmed), true);
+    assert.equal(unavailable.value, 'Unavailable');
+    assert.equal(unavailable.side, null);
+    assert.equal(unavailable.nitoshis, null);
   }
 }
 assert.equal(describePoolMovement.transform({ private_metadata_status: 'transparent' }, true), null);
@@ -94,6 +107,7 @@ const projectedEntry = { private_metadata_status: 'complete', has_private_bundle
   private_bundle: { value_balance: '-19362.44485965' }, fee: '14000' };
 const projectedMovement = describePoolMovement.transform(projectedEntry, true);
 assert.equal(projectedMovement.value, '19362.44485965 NITO');
+assert.equal(projectedMovement.side, 'output');
 assert.equal(describePoolMovement.transform({ private_metadata_status: 'complete', value: '0' }, true).value, 'Unavailable');
 
 const privateFeeTx = { fee: '70000', weight: 14288, vsize: 3572, has_private_bundle: true, policy_vsize: 7000 };
@@ -208,9 +222,10 @@ assert.equal(graph.outputData.some(item => item.type === 'fee'), false);
 graph.lineLimit = 10;
 graph.tx = { ...graph.tx, has_private_bundle: true, private_bundle: { value_balance: '0.00000001' } };
 graph.initGraph();
-const privateSides = [...graph.inputData, ...graph.outputData].filter(item => item.privateOrchard);
-assert.equal(privateSides.length, 2);
-assert.deepEqual(privateSides.map(item => item.address), ['Private...', 'Private...']);
+assert.equal(graph.inputData.length, 0);
+assert.equal(graph.outputData.length, 0);
+assert.equal(graph.hasLine, false);
+assert.equal(graph.hasPrivateBundle({ private_metadata_status: 'incomplete' }), true);
 const { ScriptpubkeyTypePipe } = load('src/app/shared/pipes/scriptpubkey-type-pipe/scriptpubkey-type.pipe.ts');
 assert.equal(new ScriptpubkeyTypePipe().transform('private_orchard'), 'Private');
 const { BehaviorSubject } = require('rxjs');

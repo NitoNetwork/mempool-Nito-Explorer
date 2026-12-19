@@ -11,7 +11,6 @@ import { AssetsService } from '@app/services/assets.service';
 import { environment } from '@environments/environment';
 import { ElectrsApiService } from '@app/services/electrs-api.service';
 
-const PRIVATE_ORCHARD_LABEL = 'Private...';
 
 interface SvgLine {
   path: string;
@@ -166,6 +165,16 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
   }
 
   initGraph(): void {
+    // The diagram cannot reconstruct private recipients from a net pool balance.
+    if (this.hasPrivateBundle(this.tx)) {
+      this.inputData = [];
+      this.outputData = [];
+      this.inputs = [];
+      this.outputs = [];
+      this.hasLine = false;
+      this.hoverLine = null;
+      return;
+    }
     this.isLiquid = (this.network === 'liquid' || this.network === 'liquidtestnet');
     this.gradient = this.gradientColors[this.network];
     this.midWidth = Math.min(10, Math.ceil(this.width / 100));
@@ -193,16 +202,6 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     if (money.compare(this.tx.fee, 0) > 0 && !this.isLiquid) {
       voutWithFee.unshift({ type: 'fee', value: money.approximate(this.tx.fee), displayValue: this.tx.fee });
     }
-    if (this.hasPrivateOutput(this.tx)) {
-      voutWithFee.push({
-        type: 'output',
-        address: PRIVATE_ORCHARD_LABEL,
-        index: -1,
-        privateOrchard: true,
-        timestamp: this.tx.status.block_time,
-        blockHeight: this.tx.status.block_height,
-      });
-    }
     const outputCount = voutWithFee.length;
 
     let truncatedInputs = this.tx.vin.map((v, i) => {
@@ -222,16 +221,6 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
         asset: v?.prevout?.asset,
       } as Xput;
     });
-    if (this.hasPrivateInput(this.tx)) {
-      truncatedInputs.unshift({
-        type: 'input',
-        address: PRIVATE_ORCHARD_LABEL,
-        index: -1,
-        privateOrchard: true,
-        timestamp: this.tx.status.block_time,
-        blockHeight: this.tx.status.block_height,
-      });
-    }
 
     if (truncatedInputs.length > this.lineLimit) {
       const valueOfRest = truncatedInputs.slice(this.lineLimit).reduce((r, v) => {
@@ -295,21 +284,8 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
   }
 
   hasPrivateBundle(tx: Transaction): boolean {
-    return !!tx?.has_private_bundle || !!tx?.private_bundle;
-  }
-
-  hasPrivateInput(tx: Transaction): boolean {
-    if (!this.hasPrivateBundle(tx)) {
-      return false;
-    }
-    return true; // The net balance cannot reveal private recipients or spend volume.
-  }
-
-  hasPrivateOutput(tx: Transaction): boolean {
-    if (!this.hasPrivateBundle(tx)) {
-      return false;
-    }
-    return true; // The net balance cannot reveal private recipients or spend volume.
+    return !!tx?.has_private_bundle || !!tx?.private_bundle ||
+      tx?.private_metadata_status === 'complete' || tx?.private_metadata_status === 'incomplete';
   }
 
   initLines(side: 'in' | 'out', xputs: Xput[], total: number, maxVisibleStrands: number): SvgLine[] {

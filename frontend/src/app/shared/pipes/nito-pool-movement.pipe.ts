@@ -43,6 +43,8 @@ function poolMovement(tx: PoolTransaction): bigint | null {
 export interface PoolMovement {
   label: string;
   value: string;
+  nitoshis: string | null;
+  side: 'input' | 'output' | null;
 }
 
 @Pipe({ name: 'nitoPoolMovement', standalone: false })
@@ -63,10 +65,15 @@ export class NitoPoolMovementPipe implements PipeTransform {
       label = $localize`:@@nito.pool-exit:Net exit from the private Orchard pool`;
     }
     if (movement == null) {
-      return { label, value: $localize`:@@nito.pool-movement-unavailable:Unavailable` };
+      return { label, value: $localize`:@@nito.pool-movement-unavailable:Unavailable`, nitoshis: null, side: null };
     }
     const magnitude = movement < 0n ? -movement : movement;
     const amount = this.locale === 'en-US' ? money.coins(magnitude) : money.format(magnitude, this.locale);
-    return { label, value: amount + ' NITO' };
+    // A net deposit is a destination. A withdrawal funds the transaction.
+    // Orchard action counts and flags do not identify real spends or recipients.
+    return {
+      label, value: amount + ' NITO', nitoshis: magnitude.toString(),
+      side: movement > 0n ? 'output' : movement < 0n ? 'input' : null,
+    };
   }
 }
