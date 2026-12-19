@@ -1,19 +1,19 @@
 import { money, Nitoshi } from '@app/shared/nito-money';
-import { Component, OnInit, Input, OnChanges, HostListener, Inject, LOCALE_ID } from '@angular/core';
+import { getPoolFlow, PoolFlow, poolLabel } from '@app/shared/pipes/nito-pool-movement.pipe';
+import { Component, OnInit, OnDestroy, Input, OnChanges, HostListener, Inject, LOCALE_ID } from '@angular/core';
 import { StateService } from '@app/services/state.service';
 import { Outspend, Transaction, Vin, Vout } from '@interfaces/electrs.interface';
 import { Router } from '@angular/router';
 import { ReplaySubject, merge, Subscription, of } from 'rxjs';
 import { tap, switchMap } from 'rxjs/operators';
-import { ApiService } from '@app/services/api.service';
 import { RelativeUrlPipe } from '@app/shared/pipes/relative-url/relative-url.pipe';
 import { AssetsService } from '@app/services/assets.service';
 import { environment } from '@environments/environment';
 import { ElectrsApiService } from '@app/services/electrs-api.service';
 
-
 interface SvgLine {
   path: string;
+  endpointY: number;
   style: string;
   class?: string;
   connectorPath?: string;
@@ -47,7 +47,7 @@ interface Xput {
   styleUrls: ['./tx-bowtie-graph.component.scss'],
   standalone: false,
 })
-export class TxBowtieGraphComponent implements OnInit, OnChanges {
+export class TxBowtieGraphComponent implements OnInit, OnChanges, OnDestroy {
   @Input() tx: Transaction;
   @Input() network: string;
   @Input() cached: boolean = false;
@@ -63,12 +63,15 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
   @Input() outputIndex: number;
 
   dir: 'rtl' | 'ltr' = 'ltr';
+  pool: PoolFlow | null = null;
+  poolY: number;
+  readonly poolLabel = poolLabel;
 
   inputData: Xput[];
   outputData: Xput[];
   inputs: SvgLine[];
   outputs: SvgLine[];
-  middle: SvgLine;
+  middle: Pick<SvgLine, 'path' | 'style'>;
   midWidth: number;
   txWidth: number;
   connectorWidth: number;
@@ -85,7 +88,8 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
   nativeAssetId = this.stateService.network === 'liquidtestnet' ? environment.nativeTestAssetId : environment.nativeAssetId;
 
   outspendsSubscription: Subscription;
-  refreshOutspends$: ReplaySubject<string> = new ReplaySubject();
+  assetsSubscription: Subscription;
+  refreshOutspends$: ReplaySubject<string> = new ReplaySubject(1);
 
   gradientColors = {
     '': ['var(--mainnet-alt)', 'var(--primary)', 'color-mix(in srgb, var(--mainnet-alt) 1%, transparent)'],
@@ -120,7 +124,7 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     this.initGraph();
 
     if (this.network === 'liquid' || this.network === 'liquidtestnet') {
-      this.assetsService.getAssetsMinimalJson$.subscribe((assets) => {
+      this.assetsSubscription = this.assetsService.getAssetsMinimalJson$.subscribe((assets) => {
         this.assetsMinimal = assets;
       });
     }
@@ -164,26 +168,35 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     }
   }
 
+  ngOnDestroy(): void {
+    this.outspendsSubscription?.unsubscribe();
+    this.assetsSubscription?.unsubscribe();
+  }
+
   initGraph(): void {
-    // The diagram cannot reconstruct private recipients from a net pool balance.
-    if (this.hasPrivateBundle(this.tx)) {
+    this.hoverLine = null;
+    this.pool = getPoolFlow(this.tx);
+    // Missing or inconsistent public data cannot form a balanced diagram.
+    if (this.pool && this.pool.nitoshis == null) {
       this.inputData = [];
       this.outputData = [];
       this.inputs = [];
       this.outputs = [];
       this.hasLine = false;
-      this.hoverLine = null;
       return;
     }
     this.isLiquid = (this.network === 'liquid' || this.network === 'liquidtestnet');
     this.gradient = this.gradientColors[this.network];
     this.midWidth = Math.min(10, Math.ceil(this.width / 100));
-    this.txWidth = this.connectors ? Math.max(this.width - 200, this.width * 0.8) : this.width - 20;
+    this.txWidth = this.connectors || this.pool?.side ? Math.max(this.width - 200, this.width * 0.8) : this.width - 20;
     this.combinedWeight = Math.min(this.maxCombinedWeight, Math.floor((this.txWidth - (2 * this.midWidth)) / 6));
+    if (this.pool) {
+      this.combinedWeight = Math.min(this.combinedWeight, this.height * 0.6);
+    }
     this.connectorWidth = (this.width - this.txWidth) / 2;
     this.zeroValueWidth = Math.max(20, Math.min((this.txWidth / 2) - this.midWidth - 110, 60));
 
-    const totalValue = this.calcTotalValue(this.tx);
+    const totalValue = this.calcTotalValue(this.tx, this.pool);
     let voutWithFee = this.tx.vout.map((v, i) => {
       return {
         type: v.scriptpubkey_type === 'fee' ? 'fee' : 'output',
@@ -239,11 +252,32 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
       voutWithFee.push({ type: 'output', value: valueOfRest, displayValue, rest: outputCount - this.lineLimit });
     }
 
+    // Keep the pool separate from aggregated UTXOs, even on a collapsed graph.
+    if (this.pool?.side) {
+      const strand: Xput = {
+        type: this.pool.side, index: -1, privateOrchard: true,
+        displayValue: this.pool.nitoshis, value: money.approximate(this.pool.nitoshis),
+      };
+      if (this.pool.side === 'input') {
+        truncatedInputs.unshift(strand);
+      } else {
+        const afterFee = voutWithFee[0]?.type === 'fee' ? 1 : 0;
+        const position = voutWithFee.length <= this.maxStrands ? voutWithFee.length : afterFee;
+        voutWithFee.splice(position, 0, strand);
+      }
+    }
+
     this.inputData = truncatedInputs;
     this.outputData = voutWithFee;
 
-    this.inputs = this.initLines('in', truncatedInputs, totalValue, this.maxStrands);
-    this.outputs = this.initLines('out', voutWithFee, totalValue, this.maxStrands);
+    // The parent sizes the expandable diagram from transparent input/output counts.
+    this.inputs = this.initLines('in', truncatedInputs, totalValue, this.maxStrands + Number(this.pool?.side === 'input'));
+    this.outputs = this.initLines('out', voutWithFee, totalValue, this.maxStrands + Number(this.pool?.side === 'output'));
+    if (this.pool?.side) {
+      const input = this.pool.side === 'input';
+      const i = (input ? this.inputData : this.outputData).findIndex(item => item.privateOrchard);
+      this.poolY = (input ? this.inputs : this.outputs)[i].endpointY;
+    }
 
     this.middle = {
       path: `M ${(this.width / 2) - this.midWidth} ${(this.height / 2) + 0.25} L ${(this.width / 2) + this.midWidth} ${(this.height / 2) + 0.25}`,
@@ -258,11 +292,13 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     return items.every(item => item.displayValue != null) ? money.sum(...items.map(item => item.displayValue)) : undefined;
   }
 
-  calcTotalValue(tx: Transaction): number {
-    const totalOutput = this.tx.vout.reduce((acc, v) => (this.getOutputValue(v) || 0) + acc, 0);
-    // simple sum of outputs + fee for bitcoin
+  calcTotalValue(tx: Transaction, pool: PoolFlow | null): number {
+    const totalOutput = tx.vout.reduce((acc, v) => (this.getOutputValue(v) || 0) + acc, 0);
     if (!this.isLiquid) {
-      return money.compare(this.tx.fee, 0) > 0 ? totalOutput + money.approximate(this.tx.fee) : totalOutput;
+      // Withdrawals are already accounted for on the input side.
+      const deposit = pool?.side === 'output' ? money.approximate(pool.nitoshis) : 0;
+      const fee = money.compare(tx.fee, 0) > 0 ? money.approximate(tx.fee) : 0;
+      return totalOutput + deposit + fee;
     } else {
       const totalInput = this.tx.vin.reduce((acc, v) => (this.getInputValue(v) || 0) + acc, 0);
       const confidentialInputCount = this.tx.vin.reduce((acc, v) => acc + (this.isUnknownInputValue(v) ? 1 : 0), 0);
@@ -281,11 +317,6 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
         return Math.max(totalInput, totalOutput);
       }
     }
-  }
-
-  hasPrivateBundle(tx: Transaction): boolean {
-    return !!tx?.has_private_bundle || !!tx?.private_bundle ||
-      tx?.private_metadata_status === 'complete' || tx?.private_metadata_status === 'incomplete';
   }
 
   initLines(side: 'in' | 'out', xputs: Xput[], total: number, maxVisibleStrands: number): SvgLine[] {
@@ -406,6 +437,7 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     return lineParams.map((line, i) => {
       if (xputs[i].value === 0) {
         return {
+          endpointY: line.outerY,
           path: this.makeZeroValuePath(side, line.outerY),
           style: this.makeStyle(this.zeroValueThickness, xputs[i].type),
           class: xputs[i].type,
@@ -413,11 +445,12 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
         };
       } else {
         return {
+          endpointY: line.outerY,
           path: this.makePath(side, line.outerY, line.innerY, line.thickness, line.offset, pad + maxOffset),
           style: this.makeStyle(line.thickness, xputs[i].type),
           class: xputs[i].type,
-          connectorPath: this.connectors ? this.makeConnectorPath(side, line.outerY, line.innerY, line.thickness): null,
-          markerPath: this.makeMarkerPath(side, line.outerY, line.innerY, line.thickness),
+          connectorPath: this.connectors ? this.makeConnectorPath(side, line.outerY, line.thickness): null,
+          markerPath: this.makeMarkerPath(side, line.outerY, line.thickness),
         };
       }
     });
@@ -429,11 +462,6 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     const end =  this.width / 2 - (this.midWidth * 0.9) + 1;
     const curveEnd = end - offset - 10;
     const midpoint = (curveStart + curveEnd) / 2;
-
-    // correct for svg horizontal gradient bug
-    if (Math.round(outer) === Math.round(inner)) {
-      outer -= 1;
-    }
 
     if (side === 'in') {
       return `M ${start} ${outer} L ${curveStart} ${outer} C ${midpoint} ${outer}, ${midpoint} ${inner}, ${curveEnd} ${inner} L ${end} ${inner}`;
@@ -452,15 +480,10 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     }
   }
 
-  makeConnectorPath(side: 'in' | 'out', y: number, inner, weight: number): string {
+  makeConnectorPath(side: 'in' | 'out', y: number, weight: number): string {
     const halfWidth = weight * 0.5;
     const offset = 10; //Math.max(2, halfWidth * 0.2);
     const lineEnd = this.connectorWidth;
-
-    // align with for svg horizontal gradient bug correction
-    if (Math.round(y) === Math.round(inner)) {
-      y -= 1;
-    }
 
     if (side === 'in') {
       return `M ${lineEnd - offset} ${y - halfWidth} L ${halfWidth + lineEnd - offset} ${y} L ${lineEnd - offset} ${y + halfWidth} L -${10} ${ y + halfWidth} L -${10} ${y - halfWidth}`;
@@ -469,15 +492,10 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
     }
   }
 
-  makeMarkerPath(side: 'in' | 'out', y: number, inner, weight: number): string {
+  makeMarkerPath(side: 'in' | 'out', y: number, weight: number): string {
     const halfWidth = weight * 0.5;
     const offset = 10; //Math.max(2, halfWidth * 0.2);
     const lineEnd = this.connectorWidth;
-
-    // align with for svg horizontal gradient bug correction
-    if (Math.round(y) === Math.round(inner)) {
-      y -= 1;
-    }
 
     if (side === 'in') {
       return `M ${lineEnd - offset} ${y - halfWidth} L ${halfWidth + lineEnd - offset} ${y} L ${lineEnd - offset} ${y + halfWidth} L ${weight + lineEnd} ${ y + halfWidth} L ${weight + lineEnd} ${y - halfWidth}`;
@@ -533,10 +551,7 @@ export class TxBowtieGraphComponent implements OnInit, OnChanges {
 
   onHover(event, side, index): void {
     if (side.startsWith('input')) {
-      this.hoverLine = {
-        ...this.inputData[index],
-        index
-      };
+      this.hoverLine = { ...this.inputData[index] };
       this.hoverConnector = (side === 'input-connector');
 
     } else {

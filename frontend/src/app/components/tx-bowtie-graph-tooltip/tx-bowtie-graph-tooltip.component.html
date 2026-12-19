@@ -37,8 +37,9 @@
   </ng-template>
 
   <ng-template #privateOrchard>
-    <ng-container *ngIf="line.privateOrchard; else normal">
-      <p>@if (stateService.orchardActivated$ | async) { Bech32x… } @else { <ng-container i18n="@@nito.private">Private</ng-container>… }</p>
+    <ng-container *ngIf="line.privateOrchard && line.type !== 'fee'; else normal">
+      <p class="pool-label">@if (stateService.orchardActivated$ | async) { {{ poolLabel(line.type) }} } @else { <ng-container i18n="@@nito.private">Private</ng-container> }</p>
+      <p><app-amount [satoshis]="line.displayValue"></app-amount></p>
     </ng-container>
   </ng-template>
 

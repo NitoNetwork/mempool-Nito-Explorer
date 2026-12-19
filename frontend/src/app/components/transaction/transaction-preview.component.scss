@@ -87,11 +87,6 @@
   padding: 10px 0;
   padding-bottom: 0;
 
-  &.private-flow {
-    tx-bowtie-graph { width: 100%; }
-    .above-bow { position: static; }
-  }
-
   .above-bow {
     position: absolute;
     top: 20px;

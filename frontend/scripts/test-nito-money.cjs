@@ -65,10 +65,14 @@ const privatePoolTx = (value_balance, inputs, outputs, confirmed = true) => ({
   vin: inputs.map(value => ({ prevout: { value } })), vout: outputs.map(value => ({ value })),
   fee: '14000', status: { confirmed },
 });
+// Testnet block 754: both Orchard flags are enabled, but only the net deposit is public.
+const shielding754 = confirmed => {
+  const tx = privatePoolTx('-1.00000000', ['200000000'], ['99986000'], confirmed);
+  Object.assign(tx.private_bundle, { flags: 3, actions: 2 });
+  return tx;
+};
 for (const confirmed of [false, true]) {
-  // Testnet block 754: both Orchard flags are enabled, but only the net deposit is public.
-  const shielding = privatePoolTx('-1.00000000', ['200000000'], ['99986000'], confirmed);
-  Object.assign(shielding.private_bundle, { flags: 3, actions: 2 });
+  const shielding = shielding754(confirmed);
   assert.deepEqual(describePoolMovement.transform(shielding, true), {
     label: 'Net entry into the private Orchard pool', value: '1.00000000 NITO', nitoshis: '100000000', side: 'output',
   });
@@ -203,7 +207,10 @@ assert.equal(uncompressTx(compressed).fee, '9007199254740993');
 assert.equal(uncompressTx(compressed).value, max.toString());
 assert.equal(uncompressDeltaChange(0, { added: [compressed], removed: [], changed: [] }).added[0].value, max.toString());
 const { TxBowtieGraphComponent } = load('src/app/components/tx-bowtie-graph/tx-bowtie-graph.component.ts');
-const graph = new TxBowtieGraphComponent(null, null, { network: '' }, null, null, 'en-US');
+const routes = [];
+const graph = new TxBowtieGraphComponent({
+  navigate: (commands, options) => routes.push([commands, options.fragment]),
+}, { transform: url => url }, { network: '' }, null, null, 'en-US');
 graph.network = '';
 graph.lineLimit = 1;
 graph.tx = { fee: '9007199254740993', status: { confirmed: false },
@@ -220,12 +227,74 @@ graph.tx.fee = '-1';
 graph.initGraph();
 assert.equal(graph.outputData.some(item => item.type === 'fee'), false);
 graph.lineLimit = 10;
-graph.tx = { ...graph.tx, has_private_bundle: true, private_bundle: { value_balance: '0.00000001' } };
+graph.connectors = true;
+function checkFlow(tx, side = null, atoms = null) {
+  graph.tx = tx;
+  graph.initGraph();
+  assert.equal(graph.hasLine, true);
+  assert.equal(graph.sumDisplayValues(graph.inputData), graph.sumDisplayValues(graph.outputData));
+  assert.deepEqual(graph.outputData.filter(item => item.type === 'fee').map(item => item.displayValue), [tx.fee]);
+  for (const [type, data, lines, values] of [
+    ['input', graph.inputData, graph.inputs, tx.vin.map(input => input.prevout.value)],
+    ['output', graph.outputData, graph.outputs, tx.vout.map(output => output.value)],
+  ]) {
+    assert.equal(lines.length, data.length);
+    assert.deepEqual(data.filter(item => !item.privateOrchard && item.type !== 'fee').map(item => [item.index, item.displayValue]),
+      values.map((value, i) => [i, value]));
+    assert.deepEqual(data.filter(item => item.privateOrchard).map(item => [item.type, item.index, item.displayValue]),
+      side === type ? [[side, -1, atoms]] : []);
+    data.forEach((item, i) => {
+      assert.ok(Number.isFinite(item.value));
+      if (item.privateOrchard) {
+        assert.ok(Number.isFinite(graph.poolY));
+        assert.equal(graph.poolY, lines[i].endpointY);
+        assert.equal(item.value, money.approximate(atoms));
+        assert.equal(item.address, undefined);
+        assert.equal(item.txid, undefined);
+        graph.onHover(null, type, i);
+        assert.equal(graph.hoverLine.index, -1);
+        assert.equal(graph.hoverLine.displayValue, atoms);
+      }
+      if (item.privateOrchard || item.type === 'fee') {
+        graph.onClick(null, type, i);
+        graph.onClick(null, type + '-connector', i);
+      }
+    });
+  }
+  assert.deepEqual(routes, [], 'fees and net pool flows have no transaction links');
+  assert.doesNotMatch(JSON.stringify([graph.middle, ...graph.inputs, ...graph.outputs]), /NaN|Infinity/);
+}
+for (const confirmed of [false, true]) {
+  checkFlow(shielding754(confirmed), 'output', '100000000');
+  assert.equal(graph.calcTotalValue(graph.tx, graph.pool), 200000000, 'diagram total includes the net deposit and fee');
+  checkFlow(privatePoolTx('2000.00014000', [], ['200000000000'], confirmed), 'input', '200000014000'); // 563
+  checkFlow(privatePoolTx('-3998.99986000', ['399900000000'], [], confirmed), 'output', '399899986000'); // 564
+  checkFlow(privatePoolTx('0.00014000', [], [], confirmed), 'input', '14000');
+  checkFlow(privatePoolTx('0.00000000', ['14000'], [], confirmed));
+}
+// A collapsed diagram groups only transparent UTXOs, never the fee or pool movement.
+graph.lineLimit = 1;
+graph.tx = privatePoolTx('-1.00000000', ['200000000'], ['50000000', '49986000']);
 graph.initGraph();
-assert.equal(graph.inputData.length, 0);
-assert.equal(graph.outputData.length, 0);
-assert.equal(graph.hasLine, false);
-assert.equal(graph.hasPrivateBundle({ private_metadata_status: 'incomplete' }), true);
+assert.equal(graph.outputData.find(item => item.rest === 2)?.displayValue, '99986000');
+assert.equal(graph.outputData.find(item => item.privateOrchard)?.displayValue, '100000000');
+assert.equal(graph.outputData.find(item => item.type === 'fee')?.displayValue, '14000');
+graph.lineLimit = 10;
+// Beyond Number.MAX_SAFE_INTEGER the SVG may approximate the width, never the tooltip amount.
+checkFlow(privatePoolTx('-90071992.54740993', ['9007199254754993'], []), 'output', '9007199254740993');
+for (const noFlow of [
+  { ...shielding754(true), private_metadata_status: 'incomplete' },
+  privatePoolTx('0.00013000', [], []),
+  { ...privatePoolTx('0.00000000', [], []), fee: '0' },
+]) {
+  graph.tx = noFlow;
+  graph.initGraph();
+  assert.equal(graph.hasLine, false);
+  assert.deepEqual([graph.inputData, graph.outputData, graph.inputs, graph.outputs], [[], [], [], []]);
+  assert.equal(graph.hoverLine, null);
+}
+checkFlow({ private_metadata_status: 'transparent', fee: '14000', status: { confirmed: true },
+  vin: [{ prevout: { value: '200000000' } }], vout: [{ value: '99986000' }, { value: '100000000' }] });
 const { ScriptpubkeyTypePipe } = load('src/app/shared/pipes/scriptpubkey-type-pipe/scriptpubkey-type.pipe.ts');
 assert.equal(new ScriptpubkeyTypePipe().transform('private_orchard'), 'Private');
 const { BehaviorSubject } = require('rxjs');
@@ -403,9 +472,47 @@ socket.initRbfSummary().then(async () => {
   assert.match(displayedFees.nativeElement.querySelector('.fee-minimum').textContent, /Minimum accepted by this node/);
   const docsTemplate = template('docs/api-docs/api-docs.component.html').split('\n').find(line => line.includes('Bech32x Orchard'));
   render(docsTemplate, { stateService: socket.stateService });
-  const tooltipTemplate = template('components/tx-bowtie-graph-tooltip/tx-bowtie-graph-tooltip.component.html')
-    .split('\n').find(line => line.includes("stateService.orchardActivated$"));
-  const tooltipFixture = render(tooltipTemplate, { stateService: socket.stateService });
+  // Fees and pool withdrawals can shift graph positions without changing the real vout/vin.
+  const renderFlow = tx => {
+    graph.tx = { ...tx, txid: '11'.repeat(32) };
+    graph.initGraph();
+    const fixture = render(template('components/tx-bowtie-graph/tx-bowtie-graph.component.html'), {
+      ...graph, stateService: socket.stateService, onClick: graph.onClick.bind(graph),
+    });
+    // A flat SVG path has no bounding-box height, including the large output of Testnet block 751.
+    for (const id of ['input-gradient', 'output-gradient', 'fee-gradient']) {
+      assert.equal(fixture.nativeElement.querySelector('#' + id).getAttribute('gradientUnits'), 'userSpaceOnUse');
+    }
+    return selector => {
+      const path = fixture.nativeElement.querySelector('svg path' + selector);
+      assert.ok(path, selector);
+      path.dispatchEvent(new dom.Event('click'));
+    };
+  };
+  const mixedExit = privatePoolTx('1.00014000', ['100000000'], ['200000000']);
+  Object.assign(mixedExit.vin[0], { txid: '33'.repeat(32), vout: 7 });
+  const clickInput = renderFlow(mixedExit);
+  clickInput('.line.input:not(.pool-line)');
+  clickInput('.input.connector');
+  assert.deepEqual(routes.splice(0), [
+    [['/tx', graph.tx.txid], 'flow=&vin=0'],
+    [['/tx', mixedExit.vin[0].txid], 'flow=&vout=7'],
+  ]);
+  graph.outspends = [{ spent: true, txid: '22'.repeat(32), vin: 4 }];
+  const clickOutput = renderFlow(shielding754(true));
+  clickOutput('.line.pool-line');
+  clickOutput('.line.fee');
+  assert.deepEqual(routes, []);
+  clickOutput('.line.output:not(.pool-line)');
+  clickOutput('.output.connector');
+  assert.deepEqual(routes, [
+    [['/tx', graph.tx.txid], 'flow=&vout=0'],
+    [['/tx', graph.outspends[0].txid], 'flow=&vin=4'],
+  ]);
+  const { TxBowtieGraphTooltipComponent } = load('src/app/components/tx-bowtie-graph-tooltip/tx-bowtie-graph-tooltip.component.ts');
+  const tooltip = new TxBowtieGraphTooltipComponent(null, socket.stateService, null);
+  tooltip.line = graph.outputData.find(item => item.privateOrchard);
+  const tooltipFixture = render(template('components/tx-bowtie-graph-tooltip/tx-bowtie-graph-tooltip.component.html'), tooltip);
   const privacyFixture = render(template('components/privacy-policy/privacy-policy.component.html'), {});
   const detailsTemplate = template('components/transaction/transaction-details/transaction-details.component.html').split('  <div class="row">')[0] + '</div>';
   render(detailsTemplate, { stateService: socket.stateService, tx: { ...accepted, private_metadata_status: 'incomplete' } });
@@ -425,8 +532,8 @@ socket.initRbfSummary().then(async () => {
         assert.equal(/Bech32x/.test(fixture.nativeElement.textContent), activated);
         assert.ok(fixture.nativeElement.textContent.includes('no public balance or transaction history'));
       } else if (fixture === tooltipFixture) {
-        assert.equal(/Bech32x/.test(fixture.nativeElement.textContent), activated);
-        assert.equal(/Private/.test(fixture.nativeElement.textContent), !activated);
+        assert.equal(fixture.nativeElement.textContent.trim(), activated ? 'Net entry into the private Orchard pool' : 'Private');
+        assert.equal(fixture.nativeElement.querySelector('app-amount').satoshis, '100000000');
       } else if (fixture === displayedFees) {
         assert.doesNotMatch(fixture.nativeElement.textContent, /Orchard/);
       } else if (fixture === privacyFixture) {

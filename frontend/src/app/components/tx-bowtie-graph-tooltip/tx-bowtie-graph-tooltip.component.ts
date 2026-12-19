@@ -1,4 +1,5 @@
 import { Nitoshi } from '@app/shared/nito-money';
+import { poolLabel } from '@app/shared/pipes/nito-pool-movement.pipe';
 import { Component, ElementRef, ViewChild, Input, OnChanges, OnInit } from '@angular/core';
 import { Subscription, of, switchMap, tap } from 'rxjs';
 import { Price, PriceService } from '@app/services/price.service';
@@ -39,6 +40,7 @@ export class TxBowtieGraphTooltipComponent implements OnChanges {
   @Input() cursorPosition: { x: number, y: number };
   @Input() isConnector: boolean = false;
   @Input() assetsMinimal: any;
+  readonly poolLabel = poolLabel;
 
   tooltipPosition = { x: 0, y: 0 };
   blockConversions: { [timestamp: number]: Price } = {};
@@ -102,7 +104,7 @@ export class TxBowtieGraphTooltipComponent implements OnChanges {
           x = Math.max(0, parentBounds.width - elementBounds.width - 10);
         }
         if (y + elementBounds.height > parentBounds.height) {
-          y = y - elementBounds.height - 20;
+          y = Math.max(0, y - elementBounds.height - 20);
         }
       }
       this.tooltipPosition = { x, y };

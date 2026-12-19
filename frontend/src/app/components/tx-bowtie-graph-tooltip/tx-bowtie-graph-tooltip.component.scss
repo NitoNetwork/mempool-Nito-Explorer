@@ -7,11 +7,16 @@
   padding: 10px 15px;
   text-align: left;
   pointer-events: none;
-  max-width: 350px;
+  max-width: min(350px, 100%);
 
   p {
     margin: 0;
     white-space: nowrap;
+  }
+
+  .pool-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .address {

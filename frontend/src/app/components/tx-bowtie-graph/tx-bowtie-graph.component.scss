@@ -1,3 +1,59 @@
+.bowtie-graph {
+  position: relative;
+}
+
+.pool-neutral {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+  padding-bottom: 10px;
+}
+
+.pool-fee {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: var(--tooltip-grey);
+  max-width: 24%;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.pool-marker {
+  position: absolute;
+  inset-inline-end: 4px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 4px;
+  padding: 3px 6px;
+  background: var(--stat-box-bg);
+  color: var(--info);
+  font-size: 13px;
+  line-height: 1.2;
+
+  &.compact {
+    inset-inline-end: 0;
+    min-width: 26px;
+  }
+
+  &.pool-start {
+    inset-inline-end: auto;
+    inset-inline-start: 0;
+  }
+
+  &:enabled:hover, &:focus-visible {
+    outline: 1px solid currentColor;
+  }
+}
+
 .bowtie {
   &.rtl {
     transform: scale(-1, 1);
@@ -5,6 +61,10 @@
 
   .line {
     fill: none;
+
+    &.pool-line {
+      cursor: help;
+    }
 
     &.input {
       stroke: url(#input-gradient);

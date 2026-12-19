@@ -40,11 +40,39 @@ function poolMovement(tx: PoolTransaction): bigint | null {
   }
 }
 
-export interface PoolMovement {
-  label: string;
-  value: string;
+export interface PoolFlow {
   nitoshis: string | null;
   side: 'input' | 'output' | null;
+}
+
+export interface PoolMovement extends PoolFlow {
+  label: string;
+  value: string;
+}
+
+export function getPoolFlow(tx: PoolTransaction | null | undefined): PoolFlow | null {
+  if (!(tx?.has_private_bundle || tx?.private_bundle || tx?.private_metadata_status === 'incomplete' || tx?.private_metadata_status === 'complete')) {
+    return null;
+  }
+  const movement = poolMovement(tx);
+  if (movement == null) {
+    return { nitoshis: null, side: null };
+  }
+  // Only the net deposit (destination) or withdrawal (source) is public.
+  return {
+    nitoshis: (movement < 0n ? -movement : movement).toString(),
+    side: movement > 0n ? 'output' : movement < 0n ? 'input' : null,
+  };
+}
+
+export function poolLabel(side: PoolFlow['side']): string {
+  if (side === 'output') {
+    return $localize`:@@nito.pool-entry:Net entry into the private Orchard pool`;
+  }
+  if (side === 'input') {
+    return $localize`:@@nito.pool-exit:Net exit from the private Orchard pool`;
+  }
+  return $localize`:@@nito.pool-movement:Net private Orchard pool movement`;
 }
 
 @Pipe({ name: 'nitoPoolMovement', standalone: false })
@@ -52,28 +80,13 @@ export class NitoPoolMovementPipe implements PipeTransform {
   constructor(@Inject(LOCALE_ID) private readonly locale: string = 'en-US') {}
 
   transform(tx: PoolTransaction | null | undefined, orchardActivated: boolean | null): PoolMovement | null {
-    if (!(tx?.has_private_bundle || tx?.private_bundle || tx?.private_metadata_status === 'incomplete' || tx?.private_metadata_status === 'complete')) {
-      return null;
+    const flow = getPoolFlow(tx);
+    if (!flow) { return null; }
+    const label = orchardActivated ? poolLabel(flow.side) : $localize`:@@nito.public-pool-flow:Public net pool flow`;
+    if (flow.nitoshis == null) {
+      return { ...flow, label, value: $localize`:@@nito.pool-movement-unavailable:Unavailable` };
     }
-    const movement = poolMovement(tx);
-    let label = $localize`:@@nito.pool-movement:Net private Orchard pool movement`;
-    if (!orchardActivated) {
-      label = $localize`:@@nito.public-pool-flow:Public net pool flow`;
-    } else if (movement > 0n) {
-      label = $localize`:@@nito.pool-entry:Net entry into the private Orchard pool`;
-    } else if (movement < 0n) {
-      label = $localize`:@@nito.pool-exit:Net exit from the private Orchard pool`;
-    }
-    if (movement == null) {
-      return { label, value: $localize`:@@nito.pool-movement-unavailable:Unavailable`, nitoshis: null, side: null };
-    }
-    const magnitude = movement < 0n ? -movement : movement;
-    const amount = this.locale === 'en-US' ? money.coins(magnitude) : money.format(magnitude, this.locale);
-    // A net deposit is a destination. A withdrawal funds the transaction.
-    // Orchard action counts and flags do not identify real spends or recipients.
-    return {
-      label, value: amount + ' NITO', nitoshis: magnitude.toString(),
-      side: movement > 0n ? 'output' : movement < 0n ? 'input' : null,
-    };
+    const amount = this.locale === 'en-US' ? money.coins(flow.nitoshis) : money.format(flow.nitoshis, this.locale);
+    return { ...flow, label, value: amount + ' NITO' };
   }
 }
