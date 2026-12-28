@@ -44,21 +44,29 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
     let names;
     const first = api.poolNames$.subscribe(value => names = value);
     const second = api.poolNames$.subscribe();
+    s.blocks$.next([{ id: 'initial', height: 99 }]);
     await tick();
     assert.equal(transport.requests.length, 1);
-    reply(transport.requests[0], { body: [
-      { unique_id: 1, name: 'Pool', addresses: ['Abc', 'Def'] },
-      { unique_id: 2, name: 'Other', addresses: ['Abc'] },
-      { unique_id: 3, name: 'address...', slug: 'addr_test', addresses: ['X'] },
-      { unique_id: 4, name: 'Legacy' },
-    ] });
+    const candidate = { id: 1, name: 'Pool', addresses: ['Abc', 'Def'] };
+    reply(transport.requests[0], [candidate]);
     assert.deepEqual(Object.fromEntries(names), { Abc: 'Pool', Def: 'Pool' });
     assert.equal(names.get('abc'), undefined);
+    s.blocks$.next([{ id: 'one', height: 100 }]);
+    s.blocks$.next([{ id: 'one', height: 100 }]);
+    await tick();
+    assert.equal(transport.requests.length, 2);
+    reply(transport.requests[1], [{ ...candidate, id: 2, addresses: ['Next'] }]);
+    assert.deepEqual(Object.fromEntries(names), { Next: 'Pool' });
+    s.blocks$.next([{ id: 'replacement', height: 100 }]);
+    await tick();
+    reply(transport.requests[2], [candidate]);
+    assert.deepEqual(Object.fromEntries(names), { Abc: 'Pool', Def: 'Pool' });
     s.networkChanged$.next('testnet');
     assert.equal(names.size, 0);
+    s.blocks$.next([{ id: 'test-tip', height: 3 }]);
     await tick();
-    assert.equal(transport.requests[1].url, '/testnet/api/v1/mining/pools');
-    reply(transport.requests[1], { body: [{ unique_id: 1, name: 'New', slug: 'addr_test', addresses: ['Def'] }] });
+    assert.equal(transport.requests[3].url, '/testnet/api/v1/mining/pool-leaders');
+    reply(transport.requests[3], [{ ...candidate, name: 'New', slug: 'addr_test', addresses: ['Def'] }]);
     assert.deepEqual(Object.fromEntries(names), { Def: 'New' });
     first.unsubscribe();
     second.unsubscribe();

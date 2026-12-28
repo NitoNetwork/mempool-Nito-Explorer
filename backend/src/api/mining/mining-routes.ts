@@ -11,7 +11,7 @@ import PricesRepository from '../../repositories/PricesRepository';
 import AccelerationRepository from '../../repositories/AccelerationRepository';
 import accelerationApi from '../services/acceleration';
 import { handleError } from '../../utils/api';
-import miningResponseCache, { miningHistoryPolicy, MINING_CACHE_POLICY } from './mining-response-cache';
+import miningResponseCache, { MiningResponseCache, miningHistoryPolicy, MINING_CACHE_POLICY } from './mining-response-cache';
 import { Common } from '../common';
 
 interface PoolsStatsSnapshot {
@@ -31,6 +31,7 @@ interface CurrentMiningSnapshot {
 }
 
 class MiningRoutes {
+  readonly leaders = new MiningResponseCache(1);
   private prewarmTimer: NodeJS.Timeout | undefined;
   private poolPrewarmAfter = 0;
 
@@ -78,6 +79,15 @@ class MiningRoutes {
   public initRoutes(app: Application) {
     app
       .get(config.MEMPOOL.API_URL_PREFIX + 'mining/pools', this.$listPools)
+      .get(config.MEMPOOL.API_URL_PREFIX + 'mining/pool-leaders', async (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        if (!miningResponseCache.available) { res.status(503).end(); return; }
+        try {
+          res.json(await this.leaders.get('leaders', MINING_CACHE_POLICY.poolList, () => mining.$poolLeaders(), true));
+        } catch (e) {
+          handleError(req, res, 503, 'Pool labels unavailable');
+        }
+      })
       .get(config.MEMPOOL.API_URL_PREFIX + 'mining/pools/:interval', this.$getPools.bind(this))
       .get(config.MEMPOOL.API_URL_PREFIX + 'mining/pool/:slug/hashrate', this.$getPoolHistoricalHashrate.bind(this))
       .get(config.MEMPOOL.API_URL_PREFIX + 'mining/pool/:slug/blocks', this.$getPoolBlocks)

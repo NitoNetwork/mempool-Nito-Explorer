@@ -15,8 +15,17 @@ import PricesRepository from '../../repositories/PricesRepository';
 import bitcoinApi from '../bitcoin/bitcoin-api-factory';
 import { IEsploraApi } from '../bitcoin/esplora-api.interface';
 import database from '../../database';
-import { poolDisplayNames } from './pool-display-names';
+import { PoolCandidate, poolDisplayNames, poolLeaders } from './pool-display-names';
 import miningResponseCache, { miningHistoryPolicy } from './mining-response-cache';
+
+function poolAddresses(addresses: unknown): string[] {
+  try {
+    const values = typeof addresses === 'string' ? JSON.parse(addresses) : addresses;
+    return Array.isArray(values) ? values.filter(address => typeof address === 'string' && address) : [];
+  } catch {
+    return [];
+  }
+}
 
 interface DifficultyBlock {
   timestamp: number,
@@ -677,13 +686,25 @@ class Mining {
       FROM pools ORDER BY id ASC`
     );
     return (rows as {name: string, slug: string, unique_id: number, addresses: unknown}[]).map(({ addresses, ...pool }) => {
-      try {
-        const values = typeof addresses === 'string' ? JSON.parse(addresses) : addresses;
-        return { ...pool, addresses: Array.isArray(values) ? values.filter(address => typeof address === 'string' && address) : [] };
-      } catch {
-        return { ...pool, addresses: [] };
-      }
+      return { ...pool, addresses: poolAddresses(addresses) };
     });
+  }
+
+  /** @asyncUnsafe */
+  public async $poolLeaders(): Promise<PoolCandidate[]> {
+    // Limit the canonical chain before grouping, including blocks mined by unknown identities.
+    const [rows] = await database.query(`
+      SELECT p.id, p.name, p.slug, p.unique_id, p.addresses,
+        COALESCE(a.n, 0) AS recentBlocks, COALESCE(a.lastHeight, -1) AS lastHeight
+      FROM pools p LEFT JOIN (
+        SELECT pool_id, COUNT(*) AS n, MAX(height) AS lastHeight FROM (
+          SELECT height, pool_id FROM blocks WHERE stale = 0 ORDER BY height DESC LIMIT 100
+        ) recent GROUP BY pool_id
+      ) a ON p.id = a.pool_id ORDER BY p.id ASC`);
+    const candidates = (rows as (Omit<PoolCandidate, 'addresses'> & {addresses: unknown})[]).map(row => ({
+      ...row, addresses: poolAddresses(row.addresses), recentBlocks: Number(row.recentBlocks), lastHeight: Number(row.lastHeight),
+    }));
+    return poolLeaders(candidates);
   }
 
   private getDateMidnight(date: Date): Date {

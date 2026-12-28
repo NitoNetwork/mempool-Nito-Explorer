@@ -1,3 +1,4 @@
+import { MiningPoolLabelPipe } from '@app/shared/pipes/mining-pool-label.pipe';
 import { NitoAmountPipe } from '@app/shared/pipes/nito-amount.pipe';
 import { NitoPoolMovementPipe } from '@app/shared/pipes/nito-pool-movement.pipe';
 import { NitoActivationTextPipe } from '@app/shared/pipes/nito-activation-text.pipe';
@@ -213,6 +214,7 @@ import { GithubLogin } from '@components/github-login.component/github-login.com
     AmountShortenerPipe,
     NitoAmountPipe,
     NitoPoolMovementPipe,
+    MiningPoolLabelPipe,
     NitoActivationTextPipe,
     DifficultyAdjustmentsTable,
     BlocksList,
@@ -373,6 +375,7 @@ import { GithubLogin } from '@components/github-login.component/github-login.com
     AmountShortenerPipe,
     NitoAmountPipe,
     NitoPoolMovementPipe,
+    MiningPoolLabelPipe,
     NitoActivationTextPipe,
     DifficultyAdjustmentsTable,
     BlocksList,

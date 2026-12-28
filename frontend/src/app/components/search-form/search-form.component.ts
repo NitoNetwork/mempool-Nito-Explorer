@@ -23,7 +23,7 @@ export class SearchFormComponent implements OnInit {
   env: Env;
   network = '';
   assets: object = {};
-  pools: object[] = [];
+
   isSearching = false;
   isTypeaheading$ = new BehaviorSubject<boolean>(false);
   typeAhead$: Observable<any>;
@@ -121,7 +121,6 @@ export class SearchFormComponent implements OnInit {
           return of([
             [],
             { nodes: [], channels: [] },
-            this.pools
           ]);
         }
         this.isTypeaheading$.next(true);
@@ -129,7 +128,6 @@ export class SearchFormComponent implements OnInit {
           return zip(
             this.electrsApiService.getAddressesByPrefix$(text).pipe(catchError(() => of([]))),
             [{ nodes: [], channels: [] }],
-            this.getMiningPools()
           );
         }
         return zip(
@@ -138,7 +136,6 @@ export class SearchFormComponent implements OnInit {
             nodes: [],
             channels: [],
           }))),
-          this.getMiningPools()
         );
       }),
       map((result: any[]) => {
@@ -159,12 +156,12 @@ export class SearchFormComponent implements OnInit {
             nodes: [],
             channels: [],
           },
-          this.pools
-        ]))
+        ])),
+        this.apiService.poolLeaders$
       ]
       ).pipe(
         map((latestData) => {
-          this.pools = latestData[1][2] || [];
+          const leaders = latestData[2];
 
           let searchText = latestData[0];
           if (!searchText.length) {
@@ -199,18 +196,10 @@ export class SearchFormComponent implements OnInit {
           const publicKey = matchesAddress && searchText.startsWith('0');
           const otherNetworks = findOtherNetworks(searchText, this.network as any || 'mainnet', this.env);
           const liquidAsset = this.assets ? (this.assets[searchText] || []) : [];
-          const poolsMatched = this.pools.filter(pool => pool['name'].toLowerCase().includes(searchText.toLowerCase())).sort((a, b) => {
-            if (a['active'] && !b['active']) return -1;
-            if (!a['active'] && b['active']) return 1;
-            return (a['poolId'] || 0) - (b['poolId'] || 0);
+          const poolsMatched = leaders.filter(pool => pool['name'].toLowerCase().includes(searchText.toLowerCase())).sort((a, b) => {
+            return b.recentBlocks - a.recentBlocks || a.id - b.id;
           });
-          const seenNames = new Set<string>();
-          const pools = poolsMatched.filter(pool => {
-            const name = pool['name'].toLowerCase();
-            if (seenNames.has(name)) return false;
-            seenNames.add(name);
-            return true;
-          }).slice(0, 10);
+          const pools = poolsMatched.slice(0, 10).map(pool => ({ ...pool, active: pool.recentBlocks > 0 }));
 
           if (matchesDateTime && searchText.indexOf('/') !== -1) {
             searchText = searchText.replace(/\//g, '-');
@@ -338,29 +327,4 @@ export class SearchFormComponent implements OnInit {
     }
   }
 
-  getMiningPools(): Observable<any> {
-    return this.pools.length ? of(this.pools) : combineLatest([
-      this.apiService.listPools$(undefined),
-      this.apiService.listPools$('24h')
-    ]).pipe(
-      map(([poolsResponse, activePoolsResponse]) => {
-        const activePoolSlugs = new Set(activePoolsResponse.body.pools.map(pool => pool.slug));
-
-        return poolsResponse.body.map(pool => ({
-          name: pool.name,
-          slug: pool.slug,
-          poolId: pool.poolId,
-          active: activePoolSlugs.has(pool.slug)
-        }))
-          // Sort: active pools first, then by lowest poolId (most recent address)
-          .sort((a, b) => {
-            if (a.active && !b.active) {return -1;}
-            if (!a.active && b.active) {return 1;}
-            return (a.poolId || 0) - (b.poolId || 0);
-          });
-
-      }),
-      catchError(() => of([]))
-    );
-  }
 }

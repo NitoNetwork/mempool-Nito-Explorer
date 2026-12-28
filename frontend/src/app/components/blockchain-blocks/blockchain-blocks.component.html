@@ -84,7 +84,7 @@
               {{ block.extras.pool.minerNames[1] }}
             </ng-container>
             <ng-template #centralisedPool>
-              <img *ngIf="block.extras.pool.slug !== 'unknown'" class="pool-logo" [src]="'/resources/mining-pools/' + block.extras.pool.slug + '.svg'" onError="this.onerror=null; this.src = '/resources/mining-pools/default.svg'" alt=""> {{ block.extras.pool.coinbaseLabel || block.extras.pool.name }}
+              <img *ngIf="block.extras.pool.slug !== 'unknown'" class="pool-logo" [src]="'/resources/mining-pools/' + block.extras.pool.slug + '.svg'" onError="this.onerror=null; this.src = '/resources/mining-pools/default.svg'" alt=""> {{ block.extras.pool | miningPoolLabel | async }}
             </ng-template>
           </a>
         </div>

@@ -197,13 +197,13 @@
               }
             </span>
             <img class="pool-logo" [src]="'/resources/mining-pools/' + block.extras.pool.slug + '.svg'" onError="this.onerror=null; this.src = '/resources/mining-pools/default.svg'" alt="">
-            {{ block.extras.pool.coinbaseLabel || block.extras.pool.name }}
+            {{ block.extras.pool | miningPoolLabel | async }}
           </a>
         </td>
         <td *ngIf="!stateService.env.MINING_DASHBOARD && stateService.env.BASE_MODULE === 'mempool'">
           <span placement="bottom" class="badge"
             [class]="block.extras.pool.slug === 'unknown' ? 'badge-secondary' : 'badge-primary'">
-            {{ block.extras.pool.coinbaseLabel || block.extras.pool.name }}
+            {{ block.extras.pool | miningPoolLabel | async }}
         </span>
         </td>
       </tr>
@@ -256,7 +256,7 @@
             <ng-container i18n="block.stale-block">Stale Block</ng-container>
             @if (block?.extras?.pool) {
               <img class="pool-logo large" [src]="'/resources/mining-pools/' + block?.extras?.pool.slug + '.svg'" onError="this.onerror=null; this.src = '/resources/mining-pools/default.svg'" alt="">
-              <span class="pool-name">{{ block?.extras?.pool.coinbaseLabel || block?.extras?.pool.name }}</span>
+              <span class="pool-name">{{ block?.extras?.pool | miningPoolLabel | async }}</span>
             }
           </h3>
         } @else {
@@ -290,7 +290,7 @@
               <ng-container i18n="block.stale-block">Winning Block</ng-container>
               @if (canonicalBlock?.extras?.pool) {
                 <img class="pool-logo large" [src]="'/resources/mining-pools/' + canonicalBlock?.extras?.pool.slug + '.svg'" onError="this.onerror=null; this.src = '/resources/mining-pools/default.svg'" alt="">
-                <span class="pool-name">{{ canonicalBlock?.extras?.pool.coinbaseLabel || canonicalBlock?.extras?.pool.name }}</span>
+                <span class="pool-name">{{ canonicalBlock?.extras?.pool | miningPoolLabel | async }}</span>
               }
             }
           } @else {

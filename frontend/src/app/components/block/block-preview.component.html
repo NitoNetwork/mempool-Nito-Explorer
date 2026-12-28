@@ -61,7 +61,7 @@
                   }
                 </span>
                 <img class="pool-logo" [src]="'/resources/mining-pools/' + block.extras.pool.slug + '.svg'" onError="this.onerror=null; this.src = '/resources/mining-pools/default.svg'" [alt]="block.extras.pool.name">
-                {{ block.extras.pool.coinbaseLabel || block.extras.pool.name }}
+                {{ block.extras.pool | miningPoolLabel | async }}
               </a>
             </td>
             <td *ngIf="!stateService.env.MINING_DASHBOARD && stateService.env.BASE_MODULE === 'mempool'">
@@ -74,7 +74,7 @@
                     {{ block.extras.pool.minerNames[1] }}
                   }
                 </span>
-                {{ block.extras.pool.coinbaseLabel || block.extras.pool.name }}
+                {{ block.extras.pool | miningPoolLabel | async }}
               </span>
             </td>
           </tr>

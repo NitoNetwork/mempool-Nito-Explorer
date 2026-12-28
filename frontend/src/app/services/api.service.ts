@@ -2,13 +2,21 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { CpfpInfo, OptimizedMempoolStats, AddressInformation, LiquidPegs, ITranslators, PoolStat, BlockExtended, TransactionStripped, RewardStats, AuditScore, BlockSizesAndWeights,
   RbfTree, BlockAudit, CurrentPegs, AuditStatus, FederationAddress, FederationUtxo, RecentPeg, PegsVolume, AccelerationInfo, TestMempoolAcceptResult, WalletAddress, Treasury, SubmitPackageResult, ChainTip, StaleTip } from '@interfaces/node-api.interface';
-import { BehaviorSubject, Observable, catchError, distinctUntilChanged, filter, map, of, shareReplay, startWith, switchMap, take, tap, timer } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, distinctUntilChanged, filter, map, of, shareReplay, retry, startWith, switchMap, take, tap, timer } from 'rxjs';
 import { StateService } from '@app/services/state.service';
 import { Transaction } from '@interfaces/electrs.interface';
 import { Conversion } from '@app/services/price.service';
 import { StorageService } from '@app/services/storage.service';
 import { WebsocketResponse } from '@interfaces/websocket.interface';
 import { TxAuditStatus } from '@components/transaction/transaction.component';
+
+export interface PoolLeader {
+  id: number;
+  slug: string;
+  name: string;
+  addresses: string[];
+  recentBlocks: number;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -22,6 +30,7 @@ export class ApiService {
   }
   private apiBaseUrl: string; // base URL is protocol, hostname, and port
   private apiBasePath: string; // network path is /testnet, etc. or '' for mainnet
+  readonly poolLeaders$: Observable<PoolLeader[]>;
   readonly poolNames$: Observable<ReadonlyMap<string, string>>;
 
   private requestCache = new Map<string, { subject: BehaviorSubject<any>, expiry: number }>;
@@ -41,26 +50,34 @@ export class ApiService {
     this.stateService.networkChanged$.subscribe((network) => {
       this.apiBasePath = network && network !== this.stateService.env.ROOT_NETWORK ? '/' + network : '';
     });
-    // Share a single directory while transactions are visible. Never carry labels across networks.
-    this.poolNames$ = this.stateService.networkChanged$.pipe(
+    // The block hash also detects a replacement at the same height.
+    this.poolLeaders$ = this.stateService.networkChanged$.pipe(
       distinctUntilChanged(),
-      switchMap(() => timer(0, 5 * 60_000).pipe(
-        switchMap(() => this.listPools$(undefined).pipe(
-          map(response => {
-            const names = new Map<string, string>();
-            for (const pool of response.body ?? []) {
-              if (!pool.unique_id || !pool.name || pool.slug === 'unknown' ||
-                  pool.name.includes('...') || !Array.isArray(pool.addresses)) { continue; }
-              for (const address of pool.addresses) {
-                if (!names.has(address)) { names.set(address, pool.name); }
-              }
-            }
-            return names;
-          }),
-          catchError(() => of(new Map<string, string>())),
+      switchMap(() => this.stateService.blocks$.pipe(
+        map(blocks => blocks[0]?.id),
+        startWith(''),
+        distinctUntilChanged(),
+        // Wait for the initial WebSocket snapshot before issuing a fallback request.
+        switchMap(tip => timer(tip ? 0 : 1500, 5 * 60_000).pipe(
+          switchMap(() => this.httpClient.get<PoolLeader[]>(this.apiBaseUrl + this.apiBasePath + '/api/v1/mining/pool-leaders').pipe(
+            retry({ count: 2, delay: 1000 }),
+            catchError(() => of([] as PoolLeader[])),
+          )),
         )),
-        startWith(new Map<string, string>()),
+        startWith([] as PoolLeader[]),
       )),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+    this.poolNames$ = this.poolLeaders$.pipe(
+      map(pools => {
+        const names = new Map<string, string>();
+        for (const pool of pools) {
+          for (const address of pool.addresses) {
+            if (!names.has(address)) { names.set(address, pool.name); }
+          }
+        }
+        return names;
+      }),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
   }

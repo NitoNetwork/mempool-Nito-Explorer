@@ -319,6 +319,7 @@ class Server {
     } catch (e: any) {
       publicResponses.unavailable();
       miningResponseCache.suspend();
+      miningRoutes.leaders.invalidate();
       feeApi.invalidate();
       mempoolBlocks.invalidate();
       nitoPools.invalidate();
@@ -383,7 +384,11 @@ class Server {
     if (config.MEMPOOL.ENABLED) {
       statistics.setNewStatisticsEntryCallback(websocketHandler.handleNewStatistic.bind(websocketHandler));
       memPool.setAsyncMempoolChangedCallback(websocketHandler.$handleMempoolChange.bind(websocketHandler));
-      blocks.setNewAsyncBlockCallback(websocketHandler.handleNewBlock.bind(websocketHandler));
+      blocks.setNewAsyncBlockCallback((block, txIds, transactions) => {
+        // The block is indexed before this notification. Drop the old directory before clients fetch it.
+        miningRoutes.leaders.invalidate();
+        return websocketHandler.handleNewBlock(block, txIds, transactions);
+      });
     }
     if (config.FIAT_PRICE.ENABLED) {
       priceUpdater.setRatesChangedCallback(websocketHandler.handleNewConversionRates.bind(websocketHandler));

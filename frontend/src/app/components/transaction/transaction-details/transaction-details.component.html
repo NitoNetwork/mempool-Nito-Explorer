@@ -343,7 +343,7 @@
                 }
               </span>
               <img *ngIf="pool.slug !== 'unknown'" class="pool-logo" [src]="'/resources/mining-pools/' + pool.slug + '.svg'" onError="this.onerror=null; this.src = '/resources/mining-pools/default.svg'" [alt]="pool.name">
-              {{ pool.name }}
+              {{ pool | miningPoolLabel | async }}
             </a>
           </td>
         } @else {
