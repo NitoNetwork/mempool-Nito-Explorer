@@ -1,3 +1,11 @@
+.pool-name {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-wrap: balance;
+}
+
 .address-text {
   text-overflow: unset;
   display: flex;

@@ -667,15 +667,23 @@ class Mining {
    * List existing mining pools
    * @asyncUnsafe
    */
-  public async $listPools(): Promise<{name: string, slug: string, unique_id: number}[] | null> {
+  public async $listPools(): Promise<{name: string, slug: string, unique_id: number, addresses: string[]}[]> {
     const [rows] = await database.query(`
       SELECT
         name,
         slug,
-        unique_id
-      FROM pools`
+        unique_id,
+        addresses
+      FROM pools ORDER BY id ASC`
     );
-    return rows as {name: string, slug: string, unique_id: number}[];
+    return (rows as {name: string, slug: string, unique_id: number, addresses: unknown}[]).map(({ addresses, ...pool }) => {
+      try {
+        const values = typeof addresses === 'string' ? JSON.parse(addresses) : addresses;
+        return { ...pool, addresses: Array.isArray(values) ? values.filter(address => typeof address === 'string' && address) : [] };
+      } catch {
+        return { ...pool, addresses: [] };
+      }
+    });
   }
 
   private getDateMidnight(date: Date): Date {

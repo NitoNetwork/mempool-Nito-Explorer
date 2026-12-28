@@ -1,4 +1,5 @@
 import { Component, Input } from '@angular/core';
+import { ApiService } from '@app/services/api.service';
 import { AddressMatch, AddressTypeInfo } from '@app/shared/address-utils';
 
 @Component({
@@ -8,6 +9,8 @@ import { AddressMatch, AddressTypeInfo } from '@app/shared/address-utils';
   standalone: false,
 })
 export class AddressTextComponent {
+  constructor(public apiService: ApiService) {}
+
   @Input() address: string;
   @Input() info: AddressTypeInfo | null;
   @Input() similarity: { score: number, match: AddressMatch, group: number } | null;

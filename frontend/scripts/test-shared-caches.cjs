@@ -39,6 +39,31 @@ const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 (async () => {
   {
+    const ApiService = loadService('api.service.ts', 'ApiService');
+    const s = state(), transport = http(), api = new ApiService(transport, s, {});
+    let names;
+    const first = api.poolNames$.subscribe(value => names = value);
+    const second = api.poolNames$.subscribe();
+    await tick();
+    assert.equal(transport.requests.length, 1);
+    reply(transport.requests[0], { body: [
+      { unique_id: 1, name: 'Pool', addresses: ['Abc', 'Def'] },
+      { unique_id: 2, name: 'Other', addresses: ['Abc'] },
+      { unique_id: 3, name: 'address...', slug: 'addr_test', addresses: ['X'] },
+      { unique_id: 4, name: 'Legacy' },
+    ] });
+    assert.deepEqual(Object.fromEntries(names), { Abc: 'Pool', Def: 'Pool' });
+    assert.equal(names.get('abc'), undefined);
+    s.networkChanged$.next('testnet');
+    assert.equal(names.size, 0);
+    await tick();
+    assert.equal(transport.requests[1].url, '/testnet/api/v1/mining/pools');
+    reply(transport.requests[1], { body: [{ unique_id: 1, name: 'New', slug: 'addr_test', addresses: ['Def'] }] });
+    assert.deepEqual(Object.fromEntries(names), { Def: 'New' });
+    first.unsubscribe();
+    second.unsubscribe();
+  }
+  {
     const s = state(), transport = http(), api = new ElectrsApiService(transport, s);
     const tx = result(api.getTransaction$('deep-link'));
     const shared = result(api.getTransaction$('deep-link'));

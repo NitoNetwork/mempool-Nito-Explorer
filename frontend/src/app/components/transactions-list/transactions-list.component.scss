@@ -212,6 +212,12 @@ td.amount.large {
 	}
 }
 
+@media (min-width: 365px) and (max-width: 576px) {
+	tr:has(app-address-text .pool-name) td.amount.large {
+		width: 50%;
+	}
+}
+
 .extra-info {
 	display: none;
 	@media (min-width: 576px) {

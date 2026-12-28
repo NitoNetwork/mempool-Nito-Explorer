@@ -117,6 +117,9 @@
         </ng-template>
       </p>
       <p *ngIf="line.type !== 'fee' && line.address" class="address">
+        @if ((apiService.poolNames$ | async)?.get(line.address); as name) {
+          <strong>{{ name }}</strong>
+        }
         <app-truncate [text]="line.address"></app-truncate>
       </p>
   </ng-template>

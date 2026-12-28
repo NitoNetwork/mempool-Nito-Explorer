@@ -14,7 +14,8 @@
     white-space: nowrap;
   }
 
-  .pool-label {
+  .address strong, .pool-label {
+    display: block;
     white-space: normal;
     overflow-wrap: anywhere;
   }

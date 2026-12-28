@@ -12,6 +12,10 @@
   </div>
 } @else {
   <a class="address" [routerLink]="['/address/' | relativeUrl, address]" title="{{ address }}">
-    <app-truncate [text]="address" [lastChars]="8"></app-truncate>
+    @if ((apiService.poolNames$ | async)?.get(address); as name) {
+      <span class="pool-name">{{ name }}</span>
+    } @else {
+      <app-truncate [text]="address" [lastChars]="8"></app-truncate>
+    }
   </a>
 }

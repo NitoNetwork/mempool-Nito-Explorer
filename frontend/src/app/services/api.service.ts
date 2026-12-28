@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { CpfpInfo, OptimizedMempoolStats, AddressInformation, LiquidPegs, ITranslators, PoolStat, BlockExtended, TransactionStripped, RewardStats, AuditScore, BlockSizesAndWeights,
   RbfTree, BlockAudit, CurrentPegs, AuditStatus, FederationAddress, FederationUtxo, RecentPeg, PegsVolume, AccelerationInfo, TestMempoolAcceptResult, WalletAddress, Treasury, SubmitPackageResult, ChainTip, StaleTip } from '@interfaces/node-api.interface';
-import { BehaviorSubject, Observable, catchError, filter, map, of, shareReplay, take, tap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, distinctUntilChanged, filter, map, of, shareReplay, startWith, switchMap, take, tap, timer } from 'rxjs';
 import { StateService } from '@app/services/state.service';
 import { Transaction } from '@interfaces/electrs.interface';
 import { Conversion } from '@app/services/price.service';
@@ -22,6 +22,7 @@ export class ApiService {
   }
   private apiBaseUrl: string; // base URL is protocol, hostname, and port
   private apiBasePath: string; // network path is /testnet, etc. or '' for mainnet
+  readonly poolNames$: Observable<ReadonlyMap<string, string>>;
 
   private requestCache = new Map<string, { subject: BehaviorSubject<any>, expiry: number }>;
   public blockSummaryLoaded: { [hash: string]: boolean } = {};
@@ -40,6 +41,28 @@ export class ApiService {
     this.stateService.networkChanged$.subscribe((network) => {
       this.apiBasePath = network && network !== this.stateService.env.ROOT_NETWORK ? '/' + network : '';
     });
+    // Share a single directory while transactions are visible. Never carry labels across networks.
+    this.poolNames$ = this.stateService.networkChanged$.pipe(
+      distinctUntilChanged(),
+      switchMap(() => timer(0, 5 * 60_000).pipe(
+        switchMap(() => this.listPools$(undefined).pipe(
+          map(response => {
+            const names = new Map<string, string>();
+            for (const pool of response.body ?? []) {
+              if (!pool.unique_id || !pool.name || pool.slug === 'unknown' ||
+                  pool.name.includes('...') || !Array.isArray(pool.addresses)) { continue; }
+              for (const address of pool.addresses) {
+                if (!names.has(address)) { names.set(address, pool.name); }
+              }
+            }
+            return names;
+          }),
+          catchError(() => of(new Map<string, string>())),
+        )),
+        startWith(new Map<string, string>()),
+      )),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
   }
 
   private generateCacheKey(functionName: string, params: any[]): string {

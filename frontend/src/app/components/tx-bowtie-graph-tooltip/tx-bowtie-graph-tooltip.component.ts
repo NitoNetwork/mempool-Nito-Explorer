@@ -59,7 +59,7 @@ export class TxBowtieGraphTooltipComponent implements OnChanges {
   constructor(
     private priceService: PriceService,
     public stateService: StateService,
-    private apiService: ApiService,
+    public apiService: ApiService,
   ) {}
 
   ngOnInit(): void {
