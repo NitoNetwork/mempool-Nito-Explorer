@@ -216,7 +216,7 @@
   width: 100%;
   text-align: left;
   table-layout:fixed;
-  tr, td, th {
+  td, th {
     border: 0px;
     padding-top: 0.71rem !important;
     padding-bottom: 0.75rem !important;
@@ -277,6 +277,28 @@
     td.table-cell-fiat { font-size: 0.8125rem; }
     th.table-cell-fees { width: 42%; }
     th.table-cell-fiat { width: 22%; }
+
+    // When the fiat column is hidden, keep the same quote below the inline Orchard amount.
+    @media (max-width: 484.98px), (min-width: 768px) and (max-width: 991.98px) {
+      &:has(th.table-cell-fiat) {
+        &, tbody { display: block; }
+        thead, tr {
+          display: grid;
+          grid-template-columns: 58% 42%;
+        }
+        th, td { width: auto; }
+        tr:has(.nito-pool-movement-inline) {
+          .table-cell-txid { padding-bottom: 0 !important; }
+          .table-cell-fiat {
+            display: block;
+            grid-row: 2;
+            text-align: left;
+            padding-top: 0 !important;
+          }
+          .table-cell-fees { grid-area: 1 / 2 / 3; }
+        }
+      }
+    }
 
     @media (min-width: 485px) and (max-width: 575.98px), (min-width: 992px) and (max-width: 1099.98px) {
       th.table-cell-fees { width: 32%; }

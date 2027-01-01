@@ -436,16 +436,17 @@ socket.initRbfSummary().then(async () => {
   const { NitoAmountPipe } = load('src/app/shared/pipes/nito-amount.pipe.ts');
   class NitoAmountHarnessPipe extends NitoAmountPipe { constructor() { super('en-US'); } }
   Pipe({ name: 'nitoAmount', standalone: true })(NitoAmountHarnessPipe);
-  const render = (source, context) => {
+  const render = (source, context, imports = []) => {
     class Harness { constructor() { Object.assign(this, context); } }
-    Component({ selector: 'test-activation-view-' + fixtures.length, standalone: true, imports: [CommonModule, RelativeUrlHarnessPipe, NitoAmountHarnessPipe],
+    Component({ selector: 'test-activation-view-' + fixtures.length, standalone: true, imports: [CommonModule, RelativeUrlHarnessPipe, NitoAmountHarnessPipe, ...imports],
       schemas: [NO_ERRORS_SCHEMA], template: source })(Harness);
     const fixture = TestBed.createComponent(Harness);
     fixture.detectChanges();
     fixtures.push(fixture);
     return fixture;
   };
-  const poolTemplate = template('dashboard/dashboard.component.html').match(/<section[\s\S]*?<\/section>/)[0];
+  const dashboard = template('dashboard/dashboard.component.html');
+  const poolTemplate = dashboard.match(/<section[\s\S]*?<\/section>/)[0];
   const inactivePublicPools = { transparent: { chainValueNitoshi: '128456589000000001' },
     total: { chainValueNitoshi: '128456589000000001' }, blocks: 100, chain: 'regtest' };
   const publicPools$ = new BehaviorSubject(inactivePublicPools);
@@ -727,6 +728,30 @@ socket.initRbfSummary().then(async () => {
   assert.ok(enabledAmountFixture.nativeElement.querySelector('option[value="fiat"]'));
   assert.ok(enabledFiatFixture.nativeElement.querySelector('select'));
   enabledAmountFixture.destroy(); enabledFiatFixture.destroy();
+
+  // Recent transaction summaries carry transparent outputs in value, separately from the net Orchard flow.
+  class PoolMovementHarnessPipe extends NitoPoolMovementPipe { constructor() { super('en-US'); } }
+  Pipe({ name: 'nitoPoolMovement', standalone: true })(PoolMovementHarnessPipe);
+  const recentTable = dashboard.match(/<table class="table latest-transactions">[\s\S]*?<\/table>/)[0];
+  const recentNetwork$ = new BehaviorSubject('');
+  const recent = render(recentTable, {
+    network$: recentNetwork$, stateService: { orchardActivated$: new BehaviorSubject(true) }, money, currency: 'USD',
+    transactions$: new BehaviorSubject([
+      { ...projectedEntry, value: '99986000', private_bundle: { value_balance: '-1.00000000' } },
+      { ...projectedEntry, value: '200000000000', private_bundle: { value_balance: '2000.00014000' } },
+      { ...projectedEntry, private_bundle: { value_balance: '0' } },
+      { ...projectedEntry, value: '99986000', private_metadata_status: 'incomplete' },
+      { value: '12800000000', vsize: 140, fee: '700' },
+    ]),
+  }, [PoolMovementHarnessPipe]);
+  const fiatCells = Array.from(recent.nativeElement.querySelectorAll('tbody .table-cell-fiat'));
+  assert.deepEqual(fiatCells.map(cell => cell.querySelector('app-fiat')?.value),
+    ['100000000', '200000014000', '0', undefined, '12800000000']);
+  assert.equal(fiatCells[3].textContent.trim(), '—');
+  recentNetwork$.next('testnet');
+  recent.detectChanges();
+  assert.equal(recent.nativeElement.querySelectorAll('.table-cell-fiat').length, 0);
+  recent.destroy();
   TestBed.resetTestingModule();
   filters.ngOnDestroy();
   activationSubscription.unsubscribe();
