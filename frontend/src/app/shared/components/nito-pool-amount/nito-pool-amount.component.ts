@@ -33,7 +33,7 @@ import type { PoolMovement } from '@app/shared/pipes/nito-pool-movement.pipe';
       max-width: 100%;
     }
     button:hover { text-decoration: underline; }
-    button:focus-visible { outline: 2px solid currentColor; }
+    button:focus-visible { outline: 2px solid currentColor !important; }
   `],
 })
 export class NitoPoolAmountComponent {
